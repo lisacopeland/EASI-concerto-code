@@ -17,11 +17,11 @@ testRunner.component('participants', {
     let syncingVisibleSelections = false;
     let fetchingParticipants = false;
 
-    $scope.genders = constants.genders;
-    $scope.countries = constants.countries;
+    $scope.genders = constants.getGenders();
+    $scope.countries = constants.getCountries();
     $scope.languages = testRunner.R.collections.languages;
-    $scope.assessmentReasons = constants.assessmentReasons;
-    $scope.clinicalAssessmentReferrers = constants.clinicalAssessmentReferrers;
+    $scope.assessmentReasons = constants.getAssessmentReasons();
+    $scope.clinicalAssessmentReferrers = constants.getClinicalAssessmentReferrers();
     $scope.diagnoses = testRunner.R.collections.diagnoses;
     $scope.researchProjects = testRunner.R.collections.researchProjects;
     $scope.selection = {
@@ -68,7 +68,7 @@ testRunner.component('participants', {
 
     $scope.filterUi = {
       activeFilter: null,
-    }; 
+    };
 
     $scope.archivedOptions = [
       { value: [0], label: transFilter('panel_archived_nonarchived') },
@@ -85,10 +85,10 @@ testRunner.component('participants', {
       }
     };
 
-    $scope.onRemoveFilter = function(chip, index, event) {
+    $scope.onRemoveFilter = function (chip, index, event) {
       $scope.disableFilter(chip.key);
       $scope.updateActiveFilters();
-    }
+    };
 
     $scope.isToday = function (date) {
       const now = new Date();
@@ -98,13 +98,13 @@ testRunner.component('participants', {
         date.getUTCDate() === now.getUTCDate()
       );
     };
-    
+
     $scope.$watch('query.searchString', function (newVal, oldVal) {
-      if ((newVal === undefined) && (oldVal === undefined)) {
+      if (newVal === undefined && oldVal === undefined) {
         return;
       }
       $scope.getParticipants();
-    });    
+    });
 
     $scope.$watch(
       function () {
@@ -239,8 +239,7 @@ testRunner.component('participants', {
       $scope.activeFilters = [];
 
       angular.forEach($scope.filters, function (filter, key) {
-        if ((filter.enabled) && (key !== 'archived')) {
-          
+        if (filter.enabled && key !== 'archived') {
           if (Array.isArray(filter.value)) {
             $scope.activeFilters.push({
               key: key,
@@ -255,20 +254,24 @@ testRunner.component('participants', {
         }
       });
     };
-    
-    $scope.disableFilter = function(key) {
+
+    $scope.disableFilter = function (key) {
       if (Array.isArray($scope.filters[key].value)) {
         $scope.filters[key].value = [];
-      } else if ((key === 'dateOfBirth') || (key === 'lastAssessment')){
+      } else if (key === 'dateOfBirth' || key === 'lastAssessment') {
         const now = new Date();
         $scope.filters[key].operator = 'equal';
-        $scope.filters[key].value1 = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-        $scope.filters[key].value2 = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+        $scope.filters[key].value1 = new Date(
+          Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
+        );
+        $scope.filters[key].value2 = new Date(
+          Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
+        );
       } else {
         $scope.filters[key].value = '';
       }
       $scope.filters[key].enabled = false;
-    }
+    };
 
     $scope.initFilters = function () {
       const now = new Date();
@@ -356,7 +359,6 @@ testRunner.component('participants', {
       if ($scope.isOpen) {
         $scope.toggleFilterDrawer();
       }
-     
     };
 
     $scope.selectAllMatchingParticipants = function () {
@@ -393,10 +395,10 @@ testRunner.component('participants', {
     }
 
     this.$onInit = function () {
-    const isAdmin = $scope.isAdmin();
-    if (isAdmin) {
-       $scope.filterList.push({ key: 'exportExclusion', label: 'panel_client_export_exclusion' })
-    }
+      const isAdmin = $scope.isAdmin();
+      if (isAdmin) {
+        $scope.filterList.push({ key: 'exportExclusion', label: 'panel_client_export_exclusion' });
+      }
       $scope.clearFilters();
       // $scope.getParticipants();
       $scope.$on('participants:collectionChanged', (event) => {

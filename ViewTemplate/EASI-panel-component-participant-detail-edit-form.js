@@ -7,22 +7,24 @@ testRunner.component('participantDetailEditForm', {
   },
   controller: function controller($scope, auth, transFilter, $mdDialog, constants) {
     var $ctrl = this;
-    $scope.genders = constants.genders;
-    $scope.countries = constants.countries;
     $scope.languages = testRunner.R.collections.languages;
-    $scope.sensoryIntegrationConcerns = constants.sensoryIntegrationConcerns;
-    $scope.assessmentReasons = constants.assessmentReasons;
-    $scope.clinicalAssessmentReferrers = constants.clinicalAssessmentReferrers;
+    $scope.diagnoses = testRunner.R.collections.diagnoses;
+    $scope.researchProjects = testRunner.R.collections.researchProjects;
+
+    $scope.genders = constants.getGenders();
+    $scope.countries = constants.getCountries();
+    $scope.sensoryIntegrationConcerns = constants.getSensoryIntegrationConcerns();
+    $scope.assessmentReasons = constants.getAssessmentReasons();
+    $scope.clinicalAssessmentReferrers = constants.getClinicalAssessmentReferrers();
     $scope.participant = null;
     $scope.dateOfBirth = null;
     $scope.originalDateOfBirth = null;
-    $scope.diagnoses = testRunner.R.collections.diagnoses;
-    $scope.researchProjects = testRunner.R.collections.researchProjects;
+
     $scope.diagnosesSelected = [];
     $scope.researchProjectSelected = [];
     $scope.admin = auth.user;
     $scope.isAdmin = auth.user.type === 1;
-    $scope.hasResearchProject = ((auth.user.researchGroup !== '') && (auth.user.researchGroup !== null))
+    $scope.hasResearchProject = auth.user.researchGroup !== '' && auth.user.researchGroup !== null;
     $scope.addingNew = false;
     if ($scope.hasResearchProject) {
       $scope.assessmentReasons.push('Research project');
@@ -45,17 +47,13 @@ testRunner.component('participantDetailEditForm', {
           ? $scope.parseDbDate(this.participant.dateOfBirth)
           : null;
     };
-    
-    $scope.parseDbDate = function(dateString) {
+
+    $scope.parseDbDate = function (dateString) {
       if (!dateString) return null;
 
-        var parts = dateString.split("-");
-        return new Date(
-          parseInt(parts[0], 10),
-          parseInt(parts[1], 10) - 1,
-          parseInt(parts[2], 10)
-        );
-      }
+      var parts = dateString.split('-');
+      return new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+    };
 
     $scope.isMultiCheckSelected = function (selection, item) {
       return selection.indexOf(item) > -1;
@@ -80,8 +78,8 @@ testRunner.component('participantDetailEditForm', {
       const confirmText = $scope.addingNew
         ? transFilter('confirm_birthdate_new', { date: formattedDate })
         : transFilter('confirm_birthdate_change', { date: formattedDate });
-      const confirmWarn = transFilter('birthdate_change_warning'); 
-      let textHtml; 
+      const confirmWarn = transFilter('birthdate_change_warning');
+      let textHtml;
       if (!$scope.addingNew) {
         textHtml = `<p>${confirmText}</p><p><strong>WARNING: </strong>${confirmWarn}</p>`;
       } else {

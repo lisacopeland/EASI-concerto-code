@@ -1,5 +1,5 @@
-testRunner.component('itemOptions', {
-  templateUrl: '/ViewTemplate/EASI-test-component-item-options/html',
+testRunner.component('itemReactivity', {
+  templateUrl: '/ViewTemplate/EASI-test-component-item-reactivity/html',
   bindings: {
     item: '=',
   },
@@ -24,29 +24,63 @@ testRunner.component('itemOptions', {
     };
 
     $scope.setOptions = function () {
-      $scope.options = extraSettings.options.map(function (option) {
-        return {
-          value: option.value,
-          label: option.label,
-          criteria: option.criteria.map(function (criterion) {
-            return {
-              label: criterion,
-              selected: $scope.item.value.includes(criterion),
-            };
-          }),
-        };
+      let optionLabel =
+        $scope.item.value !== undefined && $scope.item.value.option !== undefined
+          ? $scope.item.value.option
+          : '';
+
+      $scope.options = $scope.settings.options.map(function (option) {
+        if (option.label === optionLabel) {
+          return {
+            value: option.value,
+            label: option.label,
+            criteria: option.criteria.map(function (criterion) {
+              return {
+                label: criterion,
+                selected: $scope.item.value.criteria.includes(criterion),
+              };
+            }),
+          };
+        } else {
+          return {
+            value: option.value,
+            label: option.label,
+            criteria: option.criteria.map(function (criterion) {
+              return {
+                label: criterion,
+                selected: false,
+              };
+            }),
+          };
+        }
       });
+      console.log('scope.options: ', $scope.options);
     };
 
-    $scope.updateValue = function () {
-      $scope.item.value = [];
+    // If value.option === option.label
+    // do something
+    // else
+    // all criterion
 
-      $scope.options.forEach(function (option) {
-        option.criteria.forEach(function (criterion) {
-          if (criterion.selected) {
-            $scope.item.value.push(criterion.label);
-          }
-        });
+    $scope.updateValue = function (criterionLabel) {
+      $scope.item.value = {};
+      let targetOptionLabel;
+      // find the option that this criterion belongs too
+      $scope.options.forEach((option) => {
+        const targetCriterion = option.criteria.find((y) => y.label === criterionLabel);
+        if (targetCriterion !== undefined) {
+          targetOptionLabel = option.label;
+          $scope.item.value = { option: option.label, criteria: [] };
+          option.criteria.forEach((x) => {
+            if (x.selected === true) {
+              $scope.item.value.criteria.push(x);
+            }
+          });
+        } else {
+          option.criteria.forEach((x) => {
+            x.selected = false;
+          });
+        }
       });
     };
 

@@ -1,7 +1,6 @@
 concerto.log("Hi from response processing")
 
 getItemResponseLabel <- function(item, itemResponse) {
-
   if (!is.null(itemResponse$skipped) && itemResponse$skipped == "1") {
     value <- 0
   } else {
@@ -46,6 +45,7 @@ getItemResponseScorableValue <- function(item, itemResponse) {
     itemResponse$value
   )
 }
+
 getSubtractScorableValue <- function(item, itemResponse) {
   if (is.null(itemResponse$value)) {
     return(NULL)
@@ -116,6 +116,33 @@ getItemScoringResult <- function(item, itemResponse) {
   )
 }
 
+getReactivityItemScoringResult <- function(item, itemResponse) {
+  if (!is.null(itemResponse$skipped) && (itemResponse$skipped == "1")) {
+    return(list(
+      score = NA,
+      value = NA,
+      label = itemResponse$skipReason,
+      scoreStatus = "not scored"
+    ))
+  }
+
+  response <- jsonlite::fromJSON(itemResponse$responseValue)
+
+  score <- switch(response$option,
+    "Definite" = 2,
+    "Possible" = 1,
+    "None" = 0,
+    NA_real_
+  )
+  criteriaValues <- paste(response$criteria, collapse = ", ")
+
+  return(list(
+    score = score,
+    value = criteriaValues,
+    label = response$option,
+    scoreStatus = "scored"
+  ))
+}
 
 getDefaultMapScore <- function(item, itemResponse) {
   score <- NA
@@ -137,7 +164,6 @@ getDefaultMapScore <- function(item, itemResponse) {
 
   score
 }
-
 
 getRangeTypeScore <- function(item, itemResponse) {
   score <- NA
@@ -198,7 +224,12 @@ createResponseList <- function(itemResponses, items, ageExcludedItemIds = NULL) 
     } else {
       itemResponse <- getItemResponse(item, itemResponses)
       if (!is.null(itemResponse)) {
-        scoringResult <- getItemScoringResult(item, itemResponse)
+        if (item$type != "reactivity") {
+          scoringResult <- getItemScoringResult(item, itemResponse)
+        } else {
+          scoringResult <- getReactivityItemScoringResult(item, itemResponse)
+        }
+
 
         skipReason <- itemResponse$skipReason
         skipStr <- "0"

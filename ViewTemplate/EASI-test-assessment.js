@@ -54,13 +54,23 @@ testRunner.controllerProvider.register('assessment', function ($scope, $mdDialog
             }
           } else {
             // not discontinuing
-            responseValue = item.value;
-            if (stimulus.stimulusSkipped !== undefined) {
-              skipped = stimulus.stimulusSkipped ? 1 : 0;
+            if (item.type !== 'reactivity') {
+              responseValue = item.value;
+              if (stimulus.stimulusSkipped !== undefined) {
+                skipped = stimulus.stimulusSkipped ? 1 : 0;
+              } else {
+                skipped = undefined;
+              }
+              skipReason = stimulus.stimulusSkipped ? stimulus.stimulusSkipReason : null;
             } else {
-              skipped = undefined;
+              if (item.value.option === 'Not scored') {
+                skipped = true;
+                skipReason = 'Skipped Reactivity';
+              } else {
+                skipped = undefined;
+                responseValue = JSON.stringify(item.value);
+              }
             }
-            skipReason = stimulus.stimulusSkipped ? stimulus.stimulusSkipReason : null;
           }
 
           if (responseValue !== undefined || skipped !== undefined) {
