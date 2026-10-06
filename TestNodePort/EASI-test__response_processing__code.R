@@ -126,19 +126,29 @@ getReactivityItemScoringResult <- function(item, itemResponse) {
     ))
   }
 
-  response <- jsonlite::fromJSON(itemResponse$responseValue)
+concerto.log(
+  jsonlite::toJSON(itemResponse, pretty = TRUE, auto_unbox = TRUE)
+)
 
+response <- jsonlite::fromJSON(itemResponse$value)
+
+
+concerto.log(
+  jsonlite::toJSON(response, pretty = TRUE, auto_unbox = TRUE)
+)
   score <- switch(response$option,
     "Definite" = 2,
     "Possible" = 1,
     "None" = 0,
     NA_real_
   )
-  criteriaValues <- paste(response$criteria, collapse = ", ")
-
+    value <- jsonlite::toJSON(
+    response,
+    auto_unbox = TRUE
+  )
   return(list(
     score = score,
-    value = criteriaValues,
+    value = as.character(value),
     label = response$option,
     scoreStatus = "scored"
   ))
@@ -223,6 +233,7 @@ createResponseList <- function(itemResponses, items, ageExcludedItemIds = NULL) 
       )
     } else {
       itemResponse <- getItemResponse(item, itemResponses)
+
       if (!is.null(itemResponse)) {
         if (item$type != "reactivity") {
           scoringResult <- getItemScoringResult(item, itemResponse)
@@ -328,6 +339,10 @@ if (response$buttonPressed == "next") {
 if (settings$cangoback == 1 && response$buttonPressed == "previous") {
   direction <- -1
 }
+
+concerto.log(
+  jsonlite::toJSON(response, pretty = TRUE, auto_unbox = TRUE)
+)
 insertSql <- createSql(response, selectedItems, test, session, settings, responseTable)
 
 concerto.table.query("DELETE FROM {{responseTable}} WHERE session_id='{{session_id}}'", list(

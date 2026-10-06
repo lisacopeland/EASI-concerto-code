@@ -263,7 +263,7 @@ updateScoreTable <- function(participant_id, scores, sessionIds) {
     }
 }
 
-# you get settings, participant_id, compositeGroup
+# you get settings, participant_id
 
 concerto.log("here are the settings")
 concerto.log(

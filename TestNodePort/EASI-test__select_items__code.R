@@ -124,5 +124,8 @@ if (page > maxPages) {
     # safe items
     safeSelectedItems <- makeItemsSafe(selectedItems)
     safeSelectedItems <- assignResponses(safeSelectedItems, responses)
+ 
+
+safeSelectedItems
   }
 }

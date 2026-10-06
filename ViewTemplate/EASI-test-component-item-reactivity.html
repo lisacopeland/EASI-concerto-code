@@ -3,8 +3,7 @@
     tabindex="0" ng-focus="onFocus()" ng-blur="onBlur()">
     <div ng-repeat="option in options">{{option.label | trans}}
       <div layout="column">
-        <md-checkbox ng-repeat="criterion in option.criteria" ng-model="criterion.selected"
-          ng-change="updateValue(criterion)">
+        <md-checkbox ng-repeat="criterion in option.criteria" ng-model="criterion.selected" ng-change="updateValue(criterion.label)">
           {{ criterion.label }}
         </md-checkbox>
       </div>

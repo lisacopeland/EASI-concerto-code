@@ -19,8 +19,16 @@ addScores = function(responses, scores, trait=NULL) {
                     sum = sum(responses$score, na.rm=T),
                     mean = mean(responses$score, na.rm=T),
                     sum(responses$score, na.rm=T))
-
+concerto.log(paste0(
+  "rawScoreMethod = ", rawScoreMethod,
+  " | rawScore = ", rawScore,
+  " | sum = ", sum(responses$score, na.rm = TRUE),
+  " | mean = ", mean(responses$score, na.rm = TRUE)
+))
   scores[[rawScoreProp]] = rawScore
+  if (is.null(settings[[sdProp]]) || !isValid(settings[[sdProp]])) {
+    return(scores)
+  }
   scores[[zScoreProp]] = (scores[[rawScoreProp]] - as.numeric(settings[[meanProp]])) / as.numeric(settings[[sdProp]])
   if(!isValid(scores[[zScoreProp]])) { scores[[zScoreProp]] = NA }
   scores[[percentileProp]] = 100 * pnorm(scores[[zScoreProp]])

@@ -1683,7 +1683,39 @@ fetchTestSessions <- function(query) {
   collection <- sessions
 }
 
+fetchSessionMaxIteration <- function(participant_id) {
+  tests <- fetchAllTests()
 
+  sqlArray <- NULL
+  for (i in 1:nrow(tests)) {
+    test <- tests[i, ]
+
+    sqlForThisTest <- concerto.table.insertParams(
+      "
+      SELECT IFNULL(testIteration, 0) AS testIteration
+      FROM {{sessionTable}}
+      WHERE participant_id = '{{participant_id}}'
+        AND status <> 0
+    ",
+      list(
+        sessionTable = paste0(test$code, "_sessions"),
+        participant_id = participant_id
+      )
+    )
+
+    sqlArray <- c(sqlArray, sqlForThisTest)
+  }
+
+  sqlAllSessions <- paste0(
+    "SELECT IFNULL(MAX(testIteration), 0) AS maxTestIteration FROM (",
+    paste0(sqlArray, collapse = " UNION ALL "),
+    ") AS sessions"
+  )
+
+  result <- concerto.table.query(sqlAllSessions)
+
+  maxTestIteration <- result$maxTestIteration[1]
+}
 
 
 fetchSessions <- function(query) {
@@ -1767,15 +1799,13 @@ fetchSessions <- function(query) {
         s.statusDescription COLLATE utf8_bin AS statusDescription,
         s.status,
         s.token COLLATE utf8_bin AS token,
-        p.email,
         '{{testCode}}' AS testCode,
         '{{testId}}' AS testId,
         '{{testTitle}}' AS testTitle,
         '{{testTitle_trans}}' AS testTitle_trans,
         '{{allowManualInvitationEmail}}' AS allowManualInvitationEmail
         FROM {{sessionTable}} AS s
-        INNER JOIN EASI_participants AS p ON p.id=s.participant_id
-        WHERE s.participant_id='{{participant_id}}'
+        WHERE s.participant_id='{{participant_id}}' AND s.status <> 0
         {{adminSql}}"
 
     sqlTestCount <- "
@@ -1783,9 +1813,7 @@ fetchSessions <- function(query) {
       s.id,
       '{{testCode}}' AS testCode
     FROM {{sessionTable}} AS s
-    INNER JOIN EASI_participants AS p
-      ON p.id = s.participant_id
-    WHERE s.participant_id = '{{participant_id}}'
+    WHERE s.participant_id = '{{participant_id}}' AND s.status <> 0
     {{adminSql}}"
     sqlTestCount <- concerto.table.insertParams(sqlTestCount, params)
     sqlTest <- concerto.table.insertParams(sqlTest, params)
@@ -1821,12 +1849,6 @@ fetchSessions <- function(query) {
     totalCount = totalCount
   )
 }
-
-
-
-
-
-
 
 
 addSession <- function(session) {
@@ -2041,18 +2063,10 @@ fetchScores <- function(query) {
         score.timeCreated,
         score.session_id,
         session.participantMonths,
-        IFNULL(admin.login, 'Unknown') AS admin_login,
-        feedback.feedback,
-        IFNULL({{feedbackTransCol}}, feedback.feedback) AS feedback_trans
+        IFNULL(admin.login, 'Unknown') AS admin_login
       FROM {{scoresTable}} AS score
       LEFT JOIN {{sessionsTable}} AS session ON session.id = score.session_id
       LEFT JOIN EASI_admins AS admin ON session.admin_id = admin.id
-      LEFT JOIN {{feedbackTable}} AS feedback
-        ON score.name REGEXP feedback.namePattern COLLATE utf8_bin
-        AND (feedback.minParticipantMonths IS NULL OR feedback.minParticipantMonths <= session.participantMonths)
-        AND (feedback.maxParticipantMonths IS NULL OR feedback.maxParticipantMonths > session.participantMonths)
-        AND (feedback.minRange IS NULL OR feedback.minRange <= score.value)
-        AND (feedback.maxRange IS NULL OR feedback.maxRange > score.value)
   WHERE score.participant_id = '{{participant_id}}'
     AND session.status = 2
     AND session.testIteration = '{{iteration}}'
@@ -2074,9 +2088,7 @@ fetchScores <- function(query) {
       score.timeCreated,
       NULL AS session_id,
       NULL AS participantMonths,
-      NULL AS admin_login,
-      NULL AS feedback,
-      NULL AS feedback_trans
+      NULL AS admin_login
     FROM PRAXIS_scores AS score
     WHERE participant_id='{{participant_id}}' and score.testIteration = '{{iteration}}'
     )
@@ -3283,6 +3295,9 @@ list(
   fetchAllTests = function(response) {
     result <- fetchAllTests()
     list(tests = result)
+  },
+  fetchSessionMaxIteration = function(response) {
+    result <- fetchSessionMaxIteration(response$participant_id)
   },
   fetchSessions = function(response) {
     fetchSessions(response)

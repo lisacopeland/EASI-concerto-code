@@ -72,6 +72,12 @@ WHERE enabled=1 ", orderBySql),
   )
 )
 
+concerto.log("items: ")
+concerto.log(
+  jsonlite::toJSON(items, pretty = TRUE, auto_unbox = TRUE)
+)
+
+
 if (is.null(items) || nrow(items) == 0) {
   stop("initialize query for items failed")
 }

@@ -7,6 +7,10 @@ testRunner.service('sessions', function (api, $rootScope, $mdDialog, $location, 
     return api.action('fetchSessions', query, false);
   };
 
+  this.fetchSessionMaxIteration = function (participant_id) {
+    return api.action('fetchSessionMaxIteration', { participant_id: participant_id }, false);
+  };
+
   this.fetchTestSessions = function (query = {}) {
     return api.action('fetchTestSessions', query, false);
   };

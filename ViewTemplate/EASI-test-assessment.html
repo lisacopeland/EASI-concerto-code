@@ -27,10 +27,11 @@
             </div>
           </div>
 
-          <div class="group-content" ng-if="!group.groupSkipped">
+          <div class="group-content" ng-if="!group.groupSkipped" group-id="{{group.groupId}}">
             <div ng-repeat="stimulus in group.stimuli track by $index">
-              <md-card>
-                <!-- box around stimulus -->
+              <stim-card stimulus="stimulus" discontinue-message="stimulus.discontinueMessage" on-change="handleChange(changeResult)">
+              </stim-card>
+              <!--               <md-card>
                 <div layout="row" layout-align="between center" class="stim-header">
                   <div class="stem" ng-html="stimulus.stimulousStemTrans|trans" ng-if="stimulus.stimulousStemTrans"
                     style="align-self: flex-start"></div>
@@ -54,14 +55,18 @@
                   </div>
                 </div>
                 <div class="stim-content" ng-if="!stimulus.stimulusSkipped">
-                  <div ng-repeat="item in stimulus.items track by $index" ng-switch="item.type" class="item">
-                    <item-options ng-switch-when="options" item="item"></item-options>
-                    <item-open ng-switch-when="open" item="item"></item-open>
+                  <div id="{{item-item.id}}" ng-repeat="item in stimulus.items track by $index" ng-switch="item.type"
+                    class="item">
+                    <item-options ng-switch-when="options" item="item"
+                      on-discontinue="handleDiscontinue(discontinueResult)"
+                      on-change="handleChange(changeResult)"></item-options>
+                    <item-open ng-switch-when="open" item="item" on-discontinue="handleDiscontinue(discontinueResult)"
+                      on-change="handleChange(changeResult)"></item-open>
                     <item-range ng-switch-when="range" item="item"></item-range>
                     <item-subtract ng-switch-when="subtract" item="item"></item-subtract>
                   </div>
                 </div>
-              </md-card>
+              </md-card> -->
             </div>
           </div>
         </div>
@@ -71,12 +76,12 @@
             {{trans:test_change_assessment_date}}</md-button>
           <md-button class="md-raised" name="previous"
             ng-show="R.canGoBack && R.page &gt; 1"><md-icon>arrow_back</md-icon> {{trans:go_back}}</md-button>
-          <md-button ng-if="allowIncomplete" ng-click="openDiscontinueDialog()" class="md-raised concerto-nosubmit"
+          <!--           <md-button ng-if="allowIncomplete" ng-click="openDiscontinueDialog()" class="md-raised concerto-nosubmit"
             name="discontinue">
-            <md-icon style="color: red">logout</md-icon> {{trans:discontinue}}</md-button>
+          <md-icon style="color: red">logout</md-icon> {{trans:discontinue}}</md-button> -->
           <md-button class="md-raised" name="save"><md-icon style="color: orange">save</md-icon>
             {{trans:save}}</md-button>
-          <md-button class="md-raised md-primary" name="next" ng-disabled="!isValid(form)"><md-icon
+          <md-button id="test-submit" class="md-raised md-primary" name="next" ng-disabled="!isValid(form)"><md-icon
               style="color: green">done</md-icon> {{trans:submit}}</md-button>
         </div>
       </md-content>

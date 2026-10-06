@@ -24,10 +24,13 @@ testRunner.component('itemReactivity', {
     };
 
     $scope.setOptions = function () {
-      let optionLabel =
-        $scope.item.value !== undefined && $scope.item.value.option !== undefined
-          ? $scope.item.value.option
-          : '';
+    let optionLabel = '';
+    let criteriaItems = [];
+    if ($scope.item.value !== undefined) {
+      const value = JSON.parse($scope.item.value);
+      optionLabel = value.option;
+      criteriaItems = value.criteria;
+    }
 
       $scope.options = $scope.settings.options.map(function (option) {
         if (option.label === optionLabel) {
@@ -37,7 +40,7 @@ testRunner.component('itemReactivity', {
             criteria: option.criteria.map(function (criterion) {
               return {
                 label: criterion,
-                selected: $scope.item.value.criteria.includes(criterion),
+                selected: criteriaItems.includes(criterion),
               };
             }),
           };
@@ -57,10 +60,6 @@ testRunner.component('itemReactivity', {
       console.log('scope.options: ', $scope.options);
     };
 
-    // If value.option === option.label
-    // do something
-    // else
-    // all criterion
 
     $scope.updateValue = function (criterionLabel) {
       $scope.item.value = {};
@@ -73,7 +72,7 @@ testRunner.component('itemReactivity', {
           $scope.item.value = { option: option.label, criteria: [] };
           option.criteria.forEach((x) => {
             if (x.selected === true) {
-              $scope.item.value.criteria.push(x);
+              $scope.item.value.criteria.push(x.label);
             }
           });
         } else {
