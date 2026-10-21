@@ -30,8 +30,9 @@ testRunner.component('participantDetailScores', {
     $scope.participant = null;
 
     $scope.scoresCollection = [];
+    $scope.reactivityCollection = [];
+    $scope.ratingTable = [];
     $scope.scoresDataSets = [];
-
     $scope.tests = [];
     $scope.allTests = [];
     $scope.selectedTestCodes = [];
@@ -41,7 +42,37 @@ testRunner.component('participantDetailScores', {
     $scope.suppressTestsWatch = false;
     $scope.ongoingFetchesNum = 0;
     $scope.displayEmpty = true;
-    $scope.showInitial = 'initial';
+    $scope.selectedTestIteration = '0';
+    $scope.maxTestIteration = 0;
+    $scope.testSessionIterations = [
+      { label: 'Initial', value: '0' },
+      { label: 'All', value: '*' },
+    ];
+    $scope.ratingOrder = [{
+      trait: 'Tactile hyperreactivity',
+      testCodes: ['TPL', 'TPD', 'TPS', 'TPO', 'SR', 'Overall']
+    },
+    {
+      trait: 'Tactile hyporeactivity',
+      testCodes: ['TPL', 'TPD', 'TPS', 'Overall']
+    },
+    {
+      trait: 'Auditory hyperreactivity',
+      testCodes: ['AL', 'SR', 'Overall']
+    },
+    {
+      trait: 'Auditory hyporeactivity',
+      testCodes: ['AL', 'Overall']
+    },
+    {
+      trait: 'Gravitational hyperreactivity',
+      testCodes: ['PC', 'SR', 'Overall']
+    },
+    {
+      trait: 'Olfactory hyperreactivity',
+      testCodes: ['SR', 'Overall']
+    },
+  ]
     $scope.showRetest = false;
     $scope.query = {
       participantId: null,
@@ -49,7 +80,7 @@ testRunner.component('participantDetailScores', {
       allTests: 1,
       metrics: {},
       allMetrics: 1,
-      iteration: 0,
+      testIteration: '0',
       datesPreset: 'all',
     };
     $scope.expandables = {
@@ -87,22 +118,16 @@ testRunner.component('participantDetailScores', {
       }
     };
 
-    $scope.showRetestField = function () {
-      if ($scope.showInitial === 'initial') {
-        $scope.showRetest = false;
-        $scope.query.iteration = 0;
-      } else {
-        $scope.showRetest = true;
-        $scope.query.iteration = 1;
-      }
-      $scope.fetchScores();
-    };
- 
-
-
-    this.$onInit = function () {
+    this.$onInit = async function () {
       $scope.participant = this.participant;
       $scope.query.participantId = this.participant.id;
+            $scope.maxTestIteration = await sessions.fetchSessionMaxIteration($scope.participant.id);
+      if ($scope.maxTestIteration > 0) {
+        for (let i = 1; i <= $scope.maxTestIteration; i++) {
+          $scope.testSessionIterations.push({ label: `Retest ${i}`, value: i.toString() });
+        }
+      }
+      $scope.$applyAsync();
       // lets see if I can do only one fetch
       $scope.fetchScores();
     };
@@ -295,6 +320,9 @@ testRunner.component('participantDetailScores', {
       $scope.ongoingFetchesNum++;
       scores.fetch($scope.query).then((response) => {
         $scope.scoresCollection = response.collection;
+        $scope.reactivityCollection = response.reactivityCollection;
+        console.log('reactivity: ', $scope.reactivityCollection);
+        $scope.makeRatingTable();
         $scope.allTests = response.tests;
         // Test selections are the switches
         if ($scope.testSelections.length === 0) {
@@ -309,6 +337,23 @@ testRunner.component('participantDetailScores', {
         $scope.ongoingFetchesNum--;
       });
     };
+
+    $scope.makeRatingTable = function() {
+      $scope.ratingTable = [];
+      $scope.ratingOrder.forEach(ratingOrderItem => {
+        const myRatings = $scope.reactivityCollection.filter(rating => rating.trait === ratingOrderItem.trait)
+        $scope.ratingTable.push({ trait: ratingOrderItem.trait, type: 'header' })
+        ratingOrderItem.testCodes.forEach(code => {
+          let rating;
+          if (code !== 'Overall') {
+            rating = myRatings.find(x => x.testCode === code)
+          } else {
+            rating = myRatings.find(x => x.testCode === '')
+          }          
+          $scope.ratingTable.push({...rating, type: 'rating'})
+        })
+      })
+    }
 
     $scope.updateCharts = function () {
       $scope.selectedTests =

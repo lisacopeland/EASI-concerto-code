@@ -118,7 +118,6 @@ if (page > maxPages) {
           (is.na(items$maximumAge) | items$maximumAge >= childsAge)
       selectedItems <- items[isAgeApplicable, ]
       settings$ageExcludedItemIds <- items$id[!isAgeApplicable]
-      selectedItems <- items[itemsStartIndex:itemsEndIndex, ]
     }
 
     # safe items

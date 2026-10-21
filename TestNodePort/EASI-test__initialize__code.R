@@ -72,12 +72,6 @@ WHERE enabled=1 ", orderBySql),
   )
 )
 
-concerto.log("items: ")
-concerto.log(
-  jsonlite::toJSON(items, pretty = TRUE, auto_unbox = TRUE)
-)
-
-
 if (is.null(items) || nrow(items) == 0) {
   stop("initialize query for items failed")
 }
@@ -97,6 +91,7 @@ if (nrow(responses) > 0) {
 }
 
 childsAgeInYears <- lib$getAgeYears(participant$dateOfBirth, session$dateAssessment)
+concerto.log(paste0("date of birth: ", participant$dateOfBirth, " dateAssessment: ", session$dateAssessment, " age: ",childsAgeInYears ))
 settings <- lib$getSettings(test, participant$id, session$participantMonths, childsAgeInYears)
 
 .branch <- "intro"

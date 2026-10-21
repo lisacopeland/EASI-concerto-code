@@ -17,7 +17,9 @@ testRunner.component('participantDetailSessions', {
       search: '',
       page: 1,
       participantId: null,
-      testCode: '*'
+      testIteration: '*',
+      testCode: '*',
+      status: "*"
     };
 
     this.$onInit = function() {

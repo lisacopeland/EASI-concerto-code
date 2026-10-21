@@ -1113,6 +1113,22 @@ getAdminPermissionSql <- function(admin, alias = "") {
   stop("Unknown admin type")
 }
 
+getTestIterationSql <- function(iteration, alias = "") {
+  iterationSql <- ""
+  prefix <- if (alias == "") "" else paste0(alias, ".")
+  
+  if (iteration != "*") {
+  iterationSql <- paste0(
+    " AND (",
+    prefix,
+    "testIteration = ",
+    iteration,
+    ")"
+    )
+  } 
+  iterationSql
+  }
+
 getSessionSelectionSql <- function(session, alias = "") {
   prefix <- if (alias == "") "" else paste0(alias, ".")
   if (session$selection == "all") {
@@ -1216,9 +1232,7 @@ deleteParticipantsTransactions <- function(selection) {
 # TODO: need to update the session table with updated age
 
 recalculateScores <- function(participant) {
-  tests <- concerto.table.query(
-    "SELECT * FROM EASI_tests"
-  )
+  tests <- fetchAllTests()
   compositesToRecalculate <- list()
 
   tryCatch(
@@ -1587,7 +1601,7 @@ autoNominate <- function(participants) {
     participants <- data.frame(participants, stringsAsFactors = F)
   }
 
-  tests <- concerto.table.query("SELECT * FROM EASI_tests WHERE autoNominate=1")
+  tests <- fetchAllTests()
   if (nrow(tests) > 0) {
     for (i in 1:nrow(tests)) {
       test <- tests[i, ]
@@ -1724,6 +1738,10 @@ fetchSessions <- function(query) {
     return(NULL)
   }
 
+concerto.log("hi from fetchsessions")
+concerto.log(
+  jsonlite::toJSON(query, pretty = TRUE, auto_unbox = TRUE)
+)
 
   columns <- c(
     fullId = "fullId",
@@ -1738,7 +1756,23 @@ fetchSessions <- function(query) {
   orderSql <- getOrderSql(query$order, columns)
   limitSql <- getLimitSql(query)
   adminSql <- getAdminPermissionSql(admin, "p")
+iterationSql <- ""
 
+if (query$testIteration != "*") {
+  iterationSql <- paste0(
+    " AND (testIteration = ",
+    query$testIteration,
+    ")"
+  )
+}
+
+statusSql <- ""
+
+if (query$status == "completed") {
+  statusSql <- " AND s.status IN (2, 3)"
+}
+
+concerto.log(iterationSql, "IterationSql")
 
   titleTransCol <- concerto$globals$easi$lib$getTransCol(
     "EASI_tests",
@@ -1750,6 +1784,7 @@ fetchSessions <- function(query) {
   if (query$testCode != "*") {
     testFilterSql <- "WHERE code = '{{testCode}}'"
   }
+
 
   tests <- concerto.table.query(
     paste0(
@@ -1781,6 +1816,8 @@ fetchSessions <- function(query) {
       allowManualInvitationEmail = test$allowManualInvitationEmail,
       sessionTable = paste0(test$code, "_sessions"),
       participant_id = query$participantId,
+      iterationSql = iterationSql,
+      statusSql = statusSql,
       adminSql = adminSql
     )
 
@@ -1805,7 +1842,9 @@ fetchSessions <- function(query) {
         '{{testTitle_trans}}' AS testTitle_trans,
         '{{allowManualInvitationEmail}}' AS allowManualInvitationEmail
         FROM {{sessionTable}} AS s
-        WHERE s.participant_id='{{participant_id}}' AND s.status <> 0
+        WHERE s.participant_id='{{participant_id}}'
+        {{statusSql}}
+        {{iterationSql}}
         {{adminSql}}"
 
     sqlTestCount <- "
@@ -1813,7 +1852,9 @@ fetchSessions <- function(query) {
       s.id,
       '{{testCode}}' AS testCode
     FROM {{sessionTable}} AS s
-    WHERE s.participant_id = '{{participant_id}}' AND s.status <> 0
+    WHERE s.participant_id = '{{participant_id}}'
+    {{statusSql}}
+    {{iterationSql}}    
     {{adminSql}}"
     sqlTestCount <- concerto.table.insertParams(sqlTestCount, params)
     sqlTest <- concerto.table.insertParams(sqlTest, params)
@@ -1832,8 +1873,17 @@ fetchSessions <- function(query) {
     ") AS tu
     ORDER BY testIteration ASC, {{orderSql}} {{limitSql}}"
   )
+  tryCatch(
+  {
+  concerto.log("going to call session query")
   collection <- concerto.table.query(sqlCollection, params)
-
+  concerto.log("done calling session query")
+  },
+    error = function(e) {
+      concerto.log(e, "session query failed")
+      stop(e)
+    }
+  )
   sqlTotalCount <- paste0(
     "SELECT COUNT(*)
     FROM (
@@ -1842,14 +1892,14 @@ fetchSessions <- function(query) {
     "
     ) AS tu"
   )
+    concerto.log("going to call count query")
   totalCount <- concerto.table.query(sqlTotalCount, params)[1, 1]
-
+    concerto.log("done calling count query")
   list(
     collection = collection,
     totalCount = totalCount
   )
 }
-
 
 addSession <- function(session) {
   admin <- c.get("admin", T)
@@ -1918,11 +1968,17 @@ addSession <- function(session) {
       id = concerto.table.lastInsertId()
     )
   ))
+concerto.log("addSession: Final SELECT completed")
+concerto.log(paste0(
+  "addSession: session length = ",
+  length(session)
+))
 
+concerto.log("addSession: Returning successfully")
   if (test$autoInvitationEmail == 1) {
     sendSessionEmail(session)
   }
-
+  concerto.log("returning from addSession")
   session
 }
 
@@ -1985,6 +2041,12 @@ fetchScores <- function(query) {
     id = query$participantId
   )
 
+concerto.log("hi from fetchscores")
+concerto.log(
+  jsonlite::toJSON(query, pretty = TRUE, auto_unbox = TRUE)
+)
+
+
   participantQuery <- paste0("
     SELECT p.id
     FROM EASI_participants AS p
@@ -1997,23 +2059,7 @@ fetchScores <- function(query) {
     return(NULL)
   }
 
-  titleTransCol <- concerto$globals$easi$lib$getTransCol(
-    "EASI_tests",
-    "title",
-    language
-  )
-  tests <- concerto.table.query(
-    "SELECT
-    id,
-    code,
-    title,
-    IFNULL({{titleTransCol}}, title) title_trans,
-    summaryScores,
-    hiddenScores
-    FROM EASI_tests
-    ORDER BY orderIndex ASC, title ASC",
-    list(titleTransCol = titleTransCol)
-  )
+  tests <- fetchAllTests()
   filteredTests <- NULL
 
   sqlArray <- NULL
@@ -2036,6 +2082,16 @@ fetchScores <- function(query) {
       "feedback",
       language
     )
+
+    iterationSql <- ""
+
+if (query$testIteration != "*") {
+  iterationSql <- paste0(
+    " AND (testIteration = ",
+    query$testIteration,
+    ")"
+  )
+}
     params <- list(
       scoresTable = paste0(test$code, "_scores"),
       sessionsTable = paste0(test$code, "_sessions"),
@@ -2049,7 +2105,7 @@ fetchScores <- function(query) {
       testTitle_trans = test$title_trans,
       hiddenScores = test$hiddenScores,
       feedbackTransCol = feedbackTransCol,
-      iteration = query$iteration
+      iterationSql = iterationSql
     )
 
     sql <- "
@@ -2069,7 +2125,7 @@ fetchScores <- function(query) {
       LEFT JOIN EASI_admins AS admin ON session.admin_id = admin.id
   WHERE score.participant_id = '{{participant_id}}'
     AND session.status = 2
-    AND session.testIteration = '{{iteration}}'
+    {{iterationSql}}
       )
       "
     sql <- concerto.table.insertParams(sql, params)
@@ -2090,16 +2146,42 @@ fetchScores <- function(query) {
       NULL AS participantMonths,
       NULL AS admin_login
     FROM PRAXIS_scores AS score
-    WHERE participant_id='{{participant_id}}' and score.testIteration = '{{iteration}}'
+    WHERE participant_id='{{participant_id}}'
+    {{iterationSql}}
     )
     "
 
   praxisSql <- concerto.table.insertParams(
     praxisSql,
-    list(participant_id = query$participantId, iteration = query$iteration)
+    list(participant_id = query$participantId, iterationSql = iterationSql)
   )
   sqlArray <- c(sqlArray, praxisSql)
+  
+  iterationSql <- getTestIterationSql(query$testIteration, "score")
+   reactivitySql <- "
+    SELECT
+      score.id,
+      score.trait,
+      score.rating,
+      score.testCode,
+      COALESCE(test.title, 'Overall') AS testTitle,
+      score.timeCreated,
+      NULL AS session_id,
+      NULL AS participantMonths,
+      NULL AS admin_login
+    FROM reactivity_scores AS score
+    LEFT JOIN EASI_tests AS test ON test.code=score.testCode
+    WHERE participant_id='{{participant_id}}'
+    {{iterationSql}}    
+    "
+
+  reactivitySql <- concerto.table.insertParams(
+  reactivitySql,
+  list(participant_id = query$participantId, iterationSql = iterationSql)
+  )
+
   testsSelected <- length(sqlArray) > 0
+
 
   # collection
   collection <- NULL
@@ -2111,10 +2193,13 @@ fetchScores <- function(query) {
       ORDER BY timeCreated ASC"
     )
     collection <- concerto.table.query(sqlCollection)
+    reactivityScores <- concerto.table.query(reactivitySql)
+
   }
 
   list(
     collection = collection,
+    reactivityCollection = reactivityScores,
     tests = filteredTests
   )
 }
@@ -2230,8 +2315,8 @@ fetchSessionResponses <- function(testCode, sessionId) {
   sql <- "
 SELECT
 response.*,
-item.excludeFromScoring,
 item.auditLabel,
+item.stimulusId,
 IFNULL(item.{{auditLabelTransCol}}, item.auditLabel) auditLabel_trans,
 CASE
 WHEN response.value COLLATE utf8_bin = item.optionValue1 COLLATE utf8_bin THEN IFNULL(item.{{optionLabel1TransCol}}, item.optionLabel1)
@@ -2245,6 +2330,7 @@ LEFT JOIN {{testCode}}_sessions AS session ON session.id=response.session_id
 LEFT JOIN EASI_participants AS participant ON session.participant_id=participant.id
 LEFT JOIN {{itemTable}} AS item ON item.id=response.item_id
 WHERE response.session_id='{{session_id}}' AND
+item.excludeFromScoring=0 AND
 ('{{admin_type}}'=1 OR participant.admin_id='{{admin_id}}' OR ('{{admin_type}}'=2 AND participant.researchGroup='{{admin_researchGroup}}'))
 ORDER BY response.timeCreated
 "

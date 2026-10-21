@@ -7,15 +7,11 @@ testRunner.controllerProvider.register(
     $scope.groups = [];
     $scope.discontinueReason = "Item exceeded the child's ability";
     $scope.discontinuing = false;
-    $scope.testDiscontinueReason = '';
+    $scope.discontinueReason = '';
     $scope.suggestDiscontinueAfterNumber = $scope.test.code === 'BAL' ? 2 : 3;
     $scope.suggestDiscontinueCount = 0;
     $scope.itemDiscontinuedOn = null;
     $scope.resolution = 'submit';
-
-    /*     $scope.itemSkipReasons = $scope.test.itemSkipReasons
-      ? JSON.parse($scope.test.itemSkipReasons)
-      : []; */
 
     $scope.testDiscontinueReasons = $scope.test.testDiscontinueReasons
       ? JSON.parse($scope.test.testDiscontinueReasons)
@@ -48,10 +44,13 @@ testRunner.controllerProvider.register(
             return { focusHandled: false };
           }
           if ($scope.suggestDiscontinueCount === $scope.suggestDiscontinueAfterNumber) {
-            const item = $scope.items.find((x) => (x.id === changeResult.itemId));
+            const item = $scope.items.find((x) => x.id === changeResult.itemId);
             const group = $scope.groups.find((x) => x.groupId === item.groupId);
             const stimulusIndex = group.stimuli.findIndex((x) => x.stimulusId === item.stimulusId);
-            group.stimuli[stimulusIndex] = {...group.stimuli[stimulusIndex], discontinueMessage: 'hey man - you might wanna stop' }
+            group.stimuli[stimulusIndex] = {
+              ...group.stimuli[stimulusIndex],
+              discontinueMessage: 'hey man - you might wanna stop',
+            };
             $scope.$applyAsync();
             return { focusHandled: false };
           }
@@ -82,7 +81,7 @@ testRunner.controllerProvider.register(
 
     $scope.handleDiscontinue = function (itemId, reason) {
       // Figure out what section I'm in
-      $scope.testDiscontinueReason = reason;
+      $scope.discontinueReason = reason;
       $scope.discontinuing = true;
       $scope.resolution = 'discontinued';
       // Fill in 0s
@@ -90,8 +89,8 @@ testRunner.controllerProvider.register(
       let i = 0;
       let emptyItem = null;
       // Figure out if a prior item has not been addressed
-      while (i < itemIndex && emptyItem === null) {
-        if ($scope.items[i].value === undefined || !$scope.items[i].skipped) {
+      while (i <= itemIndex && emptyItem === null) {
+        if ($scope.items[i].value === undefined && !$scope.items[i].skipped) {
           emptyItem = $scope.items[i];
         }
         i++;
@@ -100,24 +99,22 @@ testRunner.controllerProvider.register(
       let nextIndex = $scope.fillInZeros(itemId);
       $scope.$applyAsync();
       if ($scope.test.hasGroups) {
-      $scope.focusTest(nextIndex);
-      return;
+        $scope.focusTest(nextIndex);
+        return;
       }
 
-
-        if (emptyItem !== null) {
-          console.log(
-            'you are trying to discontinue but there are unaddressed items before this point',
-          );
-          // Focus on the first unaddressed item
-          nextIndex = $scope.items.findindex((x) => x.id === emptyItem.id);
-          $scope.focusTest(nextIndex);
-          return;
-        } else {
-                $scope.itemDiscontinuedOn = itemId;
-        $scope.submitView("next");
-        }
-
+      if (emptyItem !== null) {
+        console.log(
+          'you are trying to discontinue but there are unaddressed items before this point',
+        );
+        // Focus on the first unaddressed item
+        nextIndex = $scope.items.findIndex((x) => x.id === emptyItem.id);
+        $scope.focusTest(nextIndex);
+        return;
+      } else {
+        $scope.itemDiscontinuedOn = itemId;
+        $scope.submitView('next');
+      }
     };
 
     $scope.focusTest = function (nextIndex) {
@@ -130,7 +127,8 @@ testRunner.controllerProvider.register(
         } else {
           // focus on the next item
           const nextItem = $scope.items[nextIndex];
-          nextElement = document.getElementById(`item-${nextItem.id}`);
+          const itemContainer = document.getElementById(`item-${nextItem.id}`);
+          nextElement = itemContainer?.querySelector('[tabindex="0"]');
         }
         if (nextElement) {
           nextElement.focus();
@@ -158,7 +156,7 @@ testRunner.controllerProvider.register(
         }
         nextIndex = i;
       }
-      return nextIndex;
+      return nextIndex + 1;
     };
 
     $scope.getItemResponses = function () {
@@ -181,7 +179,7 @@ testRunner.controllerProvider.register(
               } else {
                 responseValue = null;
                 skipped = true;
-                skipReason = $scope.testDiscontinueReason;
+                skipReason = $scope.discontinueReason;
               }
             } else {
               // not discontinuing
@@ -222,7 +220,8 @@ testRunner.controllerProvider.register(
     $scope.getTestStatus = function () {
       return {
         resolution: $scope.resolution, // This is either going to be submit or discontinued
-        discontinueReason: $scope.testDiscontinueReason,
+        discontinued: ($scope.resolution === 'discontinued') ? true: false,
+        discontinueReason: $scope.discontinueReason,
         itemDiscontinuedOn: $scope.itemDiscontinuedOn,
       };
     };
@@ -233,7 +232,7 @@ testRunner.controllerProvider.register(
 
     testRunner.addExtraControl('testStatus', function () {
       return $scope.getTestStatus();
-     });
+    });
 
     $scope.skipGroup = function (group) {
       group.groupSkipped = !group.groupSkipped;
@@ -252,26 +251,6 @@ testRunner.controllerProvider.register(
         item.value = null;
         item.skipReason = null;
       } */
-    };
-
-    $scope.openDiscontinueDialog = async function () {
-      try {
-        const reason = await $mdDialog.show({
-          controller: DialogDiscontinueTestController,
-          locals: {
-            testDiscontinueReasons: $scope.testDiscontinueReasons,
-          },
-
-          templateUrl: '/ViewTemplate/EASI-test-discontinue-dialog/html',
-          clickOutsideToClose: true,
-        });
-        console.log('reason was ', reason);
-        $scope.handleDiscontinue(reason);
-        // If the user presses discontinue - you need to either be done with section or the test
-      } catch (error) {
-        // User clicked Cancel
-        console.log('not discontinuing');
-      }
     };
 
     $scope.skipReasonChanged = function (group) {

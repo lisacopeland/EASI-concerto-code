@@ -1,0 +1,8 @@
+.reactivity-table-container {
+    width: 600px;
+    max-width: 100%;
+}
+
+.reactivity-table-container table.md-table {
+    width: 100%;
+}

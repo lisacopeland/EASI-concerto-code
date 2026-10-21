@@ -2,20 +2,20 @@ testRunner.component('stimCard', {
   templateUrl: '/ViewTemplate/EASI-test-component-stim/html',
   bindings: {
     stimulus: '<',
-    onChange: '&'
+    onChange: '&',
   },
 
   controller: function controller($scope, $mdDialog) {
     $scope.items = testRunner.R.items;
     $scope.test = testRunner.R.test;
     $scope.language = testRunner.R.language;
-    $scope.dictionary = testRunner.R.dictionary;    
+    $scope.dictionary = testRunner.R.dictionary;
     $scope.defaultdiscontinueLabel = $scope.dictionary.discontinue;
     $scope.discontinueLabel = null;
     $scope.discontinueReason = "Item exceeded the child's ability";
     $scope.displayDiscontinueMessage = false;
+    $scope.isRequired = false;
 
-    
     const ctrl = this;
 
     $scope.itemSkipReasons = $scope.test.itemSkipReasons
@@ -33,21 +33,21 @@ testRunner.component('stimCard', {
     // you need to know if they are sequential
     $scope.handleChange = async function (changeResult) {
       return await ctrl.onChange({
-      changeResult: {
-        action: 'change',
-        itemId: changeResult.itemId,
-        itemValue: changeResult.itemValue,
-      }
+        changeResult: {
+          action: 'change',
+          itemId: changeResult.itemId,
+          itemValue: changeResult.itemValue,
+        },
       });
     };
 
     $scope.handleDiscontinue = async function (reason) {
       return await ctrl.onChange({
-      changeResult: {
-        action: 'discontinue',
-        itemId: ctrl.stimulus.items[0].id,
-        reason: reason,
-        }
+        changeResult: {
+          action: 'discontinue',
+          itemId: ctrl.stimulus.items[0].id,
+          reason: reason,
+        },
       });
     };
 
@@ -59,6 +59,7 @@ testRunner.component('stimCard', {
         item.value = null;
         item.skipReason = null;
       }
+      $scope.isRequired = $scope.stimulus.stimulusSkipped;
     };
 
     $scope.skipReasonChanged = function () {
@@ -90,19 +91,16 @@ testRunner.component('stimCard', {
     };
 
     this.$onInit = function () {
-    console.log('hi from oninit');
+      console.log('hi from oninit');
       $scope.discontinueLabel = getdiscontinueLabel($scope.item);
     };
-    
-    this.$onChanges = function () {
-        $scope.stimulus = this.stimulus;
-        console.log(
-            'stimulus changed:', $scope.stimulus
-        );
-        if ($scope.stimulus.discontinueMessage !== null) {
-          $scope.displayDiscontinueMessage = true;
-        }
 
+    this.$onChanges = function () {
+      $scope.stimulus = this.stimulus;
+      console.log('stimulus changed:', $scope.stimulus);
+      if ($scope.stimulus.discontinueMessage !== null) {
+        $scope.displayDiscontinueMessage = true;
+      }
     };
   },
 });

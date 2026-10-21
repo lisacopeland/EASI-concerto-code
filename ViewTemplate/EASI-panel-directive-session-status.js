@@ -17,6 +17,7 @@ testRunner.directive("sessionStatus", function($compile){
           case 2: //completed
             html = "<span><md-icon style='color: green;'>done</md-icon></span>";
             break;
+           
         }
         $compile(html)(scope, function(result, scope){ 
           element.html(result); 

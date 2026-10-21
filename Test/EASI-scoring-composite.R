@@ -240,7 +240,7 @@ calcScores <- function(responses, items, settings) {
 
 updateScoreTable <- function(participant_id, scores, sessionIds) {
     scoresTable <- paste0("PRAXIS", "_scores")
-    concerto.table.query("DELETE FROM {{scoresTable}} WHERE participant_id='{{participant_id}}'", list(scoresTable = scoresTable, participant_id = participant_id))
+    concerto.table.query("DELETE FROM {{scoresTable}} WHERE participant_id='{{participant_id}}' AND testIteration='{{testIteration}}'", list(scoresTable = scoresTable, participant_id = participant_id, testIteration=settings$testIteration))
 
     if (is.list(scores) && length(scores) > 0) {
         insertSql <- concerto.table.insertParams("INSERT INTO {{scoresTable}} (prp_session_id, prs_session_id, prfd_session_id, name, value, timeCreated, participant_id, testIteration) VALUES ", list(scoresTable = scoresTable))

@@ -34,3 +34,7 @@ md-content.page-content {
     font-size: 14px;
     color: #d32f2f;
 }
+
+.stim-header {
+  padding: 10px;
+}

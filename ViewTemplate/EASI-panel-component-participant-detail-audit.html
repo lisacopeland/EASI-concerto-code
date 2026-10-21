@@ -1,8 +1,8 @@
 <src>
 	<div layout="row" layout-align="start center">
 		<md-input-container>
-			<label>{{'panel_audit_test_iteration'|trans}}</label>
-			<md-select ng-model="selectedTestIteration" ng-change="getSessionList()">
+			<label>{{'panel_session_test_iteration'|trans}}</label>
+			<md-select ng-model="selectedTestIteration" ng-change="refreshSessions()">
 				<md-option><em>{{'not_selected'|trans}}</em></md-option>
 				<md-option ng-repeat="testIteration in testSessionIterations" ng-value="testIteration.value">
 					{{testIteration.label|trans}}
@@ -24,9 +24,9 @@
 			</md-input-container>
 		</div>
 
-		<div>
-			<md-button class="md-raised" ng-click="refresh()"><md-icon>refresh</md-icon> {{'refresh'|trans}}</md-button>
-		</div>
+	</div>
+	<div ng-show="session">
+	<span>{{getStatusLabel()}}</span><span ng-show="session.status === 1">{{session.statusDescription}}</span>
 	</div>
 
 	<div ng-show="session">
@@ -39,16 +39,23 @@
 				<table md-table>
 					<thead md-head md-order="responsesQuery.order">
 						<tr md-row>
-							<th md-column md-order-by="item_id"><span>{{'panel_audit_response_item_id'|trans}}</span>
-							</th>
+							<!-- <th md-column md-order-by="item_id"><span>{{'panel_audit_response_item_id'|trans}}</span>
+							</th> -->
+							<th md-column md-order-by="stimulusId"><span>{{'panel_audit_response_item_id'|trans}}</span>
+							</th>							
+							
 							<th md-column md-order-by="auditLabel">
 								<span>{{'panel_audit_response_item_label'|trans}}</span></th>
 							<th md-column md-order-by="label"><span>{{'panel_audit_response_label'|trans}}</span></th>
 							<th md-column md-order-by="value"><span>{{'panel_audit_response_value'|trans}}</span></th>
 							<th md-column md-order-by="score"><span>{{'panel_audit_response_raw_score'|trans}}</span>
 							</th>
-							<th md-column md-order-by="excludedFromScoring">
-								<span>{{'panel_audit_response_excluded_from_scoring'|trans}}</span></th>
+							<th md-column md-order-by="scoreStatus"><span>{{'panel_audit_response_score_status'|trans}}</span>
+							</th>							
+							<!-- <th md-column md-order-by="skipped"><span>{{'panel_audit_response_skipped'|trans}}</span>
+							</th> -->
+							<!-- <th md-column md-order-by="excludedFromScoring">
+								<span>{{'panel_audit_response_excluded_from_scoring'|trans}}</span></th> -->
 							<th md-column md-order-by="trait"><span>{{'panel_audit_response_trait'|trans}}</span></th>
 							<th md-column md-order-by="timeCreated">
 								<span>{{'panel_audit_response_submission_time'|trans}}</span></th>
@@ -56,16 +63,19 @@
 					</thead>
 					<tbody md-body>
 						<tr md-row ng-repeat="response in responses | orderBy: responsesQuery.order">
-							<td md-cell>[[response.item_id]]</td>
+							<td md-cell>[[response.stimulusId]]</td>
 							<td md-cell>{{response.auditLabel_trans|trans}}</td>
 							<td md-cell>{{response.label_trans|trans}}</td>
 							<td md-cell>[[response.value]]</td>
 							<td md-cell>[[response.score]]</td>
-							<td md-cell>
+							<td md-cell>[[response.scoreStatus|trans]]</td>
+							<!-- <td md-cell>[[getSkippedLabel(response.skipped)]] -->
+							</td>							
+							<!-- <td md-cell>
 								<md-checkbox ng-model="response.excludeFromScoring" ng-disabled="true" ng-true-value="1"
 									ng-false-value="0">
 								</md-checkbox>
-							</td>
+							</td> -->
 							<td md-cell>{{response.trait|trans}}</td>
 							<td md-cell>[[response.timeCreated]]</td>
 						</tr>

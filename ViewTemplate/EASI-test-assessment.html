@@ -8,16 +8,23 @@
           <div ng-if="hasGroups && !group.hideGroup" class="group-header" layout="row"
             layout-align="space-between center">
             <span class="md-headline"> [[ group.groupLabel ]] </span>
-            <div layout="row" ng-if="group.groupCanSkip">
-              <div class="skip-reason" ng-if="group.groupSkipped">
-                <label>Skip Reason</label>
-                <md-select ng-model="group.groupSkipReason" aria-label="skipreason"
-                  ng-change="skipReasonChanged('group', group)" name="skipReason">
-                  <md-option value=""><em>Not selected</em></md-option>
-                  <md-option ng-repeat="reason in groupDiscontinueReasons" ng-value="reason">
-                    [[reason]]
-                  </md-option>
-                </md-select>
+            <div layout="row" layout="row" layout-align="start center" ng-if="group.groupCanSkip">
+              <div ng-form="skipForm" class="skip-reason" ng-if="group.groupSkipped">
+                <md-input-container style="width: 200px; padding-top: 30px !important;">
+                  <label>Skip Reason</label>
+                  <md-select name="skipReason" ng-model="group.groupSkipReason" aria-label="skipreason"
+                    ng-required="group.groupSkipped" ng-change="skipReasonChanged(group)" name="skipReason">
+                    <md-option value=""><em>Not selected</em></md-option>
+                    <md-option ng-repeat="reason in groupDiscontinueReasons" ng-value="reason">
+                      [[reason]]
+                    </md-option>
+                  </md-select>
+                  <div ng-messages="skipForm.skipReason.$error" multiple md-auto-hide="false">
+                    <div ng-message="required">
+                      Please enter a skip reason.
+                    </div>
+                  </div>
+                </md-input-container>
               </div>
               <md-button ng-if="!group.groupSkipped" class="md-raised" ng-click="skipGroup(group)"><md-icon
                   style="color: green">skip_next</md-icon>
@@ -29,44 +36,9 @@
 
           <div class="group-content" ng-if="!group.groupSkipped" group-id="{{group.groupId}}">
             <div ng-repeat="stimulus in group.stimuli track by $index">
-              <stim-card stimulus="stimulus" discontinue-message="stimulus.discontinueMessage" on-change="handleChange(changeResult)">
+              <stim-card stimulus="stimulus" discontinue-message="stimulus.discontinueMessage"
+                on-change="handleChange(changeResult)">
               </stim-card>
-              <!--               <md-card>
-                <div layout="row" layout-align="between center" class="stim-header">
-                  <div class="stem" ng-html="stimulus.stimulousStemTrans|trans" ng-if="stimulus.stimulousStemTrans"
-                    style="align-self: flex-start"></div>
-                  <div ng-if="stimulus.stimulusCanSkip" layout="row">
-                    <div class="skip-reason" ng-if="stimulus.stimulusSkipped" flex>
-                      <label for="skipReason">Skip Reason</label>
-                      <md-select ng-model="stimulus.stimulusSkipReason" aria-label="skipreason"
-                        ng-change="skipReasonChanged('stimulus', stimulus)" id="skipReason" name="skipReason">
-                        <md-option value=""><em>Not selected</em></md-option>
-                        <md-option ng-repeat="reason in itemSkipReasons" ng-value="reason">
-                          [[reason]]
-                        </md-option>
-                      </md-select>
-                    </div>
-                    <md-button ng-if="!stimulus.stimulusSkipped" class="md-raised" ng-click="skipStimulus(stimulus)"
-                      name="skipStimulus">
-                      <md-icon style="color: green">skip_next</md-icon> {{trans:skip_this_item}}</md-button>
-                    <md-button ng-if="stimulus.stimulusSkipped" class="md-raised" ng-click="skipStimulus(stimulus)"
-                      name="skipStimulus">
-                      <md-icon style="color: red">skip_previous</md-icon> {{trans:unskip_this_item}}</md-button>
-                  </div>
-                </div>
-                <div class="stim-content" ng-if="!stimulus.stimulusSkipped">
-                  <div id="{{item-item.id}}" ng-repeat="item in stimulus.items track by $index" ng-switch="item.type"
-                    class="item">
-                    <item-options ng-switch-when="options" item="item"
-                      on-discontinue="handleDiscontinue(discontinueResult)"
-                      on-change="handleChange(changeResult)"></item-options>
-                    <item-open ng-switch-when="open" item="item" on-discontinue="handleDiscontinue(discontinueResult)"
-                      on-change="handleChange(changeResult)"></item-open>
-                    <item-range ng-switch-when="range" item="item"></item-range>
-                    <item-subtract ng-switch-when="subtract" item="item"></item-subtract>
-                  </div>
-                </div>
-              </md-card> -->
             </div>
           </div>
         </div>
@@ -76,9 +48,6 @@
             {{trans:test_change_assessment_date}}</md-button>
           <md-button class="md-raised" name="previous"
             ng-show="R.canGoBack && R.page &gt; 1"><md-icon>arrow_back</md-icon> {{trans:go_back}}</md-button>
-          <!--           <md-button ng-if="allowIncomplete" ng-click="openDiscontinueDialog()" class="md-raised concerto-nosubmit"
-            name="discontinue">
-          <md-icon style="color: red">logout</md-icon> {{trans:discontinue}}</md-button> -->
           <md-button class="md-raised" name="save"><md-icon style="color: orange">save</md-icon>
             {{trans:save}}</md-button>
           <md-button id="test-submit" class="md-raised md-primary" name="next" ng-disabled="!isValid(form)"><md-icon

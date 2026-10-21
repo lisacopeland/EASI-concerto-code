@@ -2,85 +2,100 @@ testRunner.component('itemReactivity', {
   templateUrl: '/ViewTemplate/EASI-test-component-item-reactivity/html',
   bindings: {
     item: '=',
+    itemCount: '<',
   },
   controller: function controller($scope, transFilter) {
     $scope.language = testRunner.R.language;
-    $scope.dictionary = testRunner.R.dictionary;
-    $scope.options = [];
     $scope.focused = false;
     $scope.settings = {};
-    $scope.sections = [];
+    $scope.defaultSkipLabel = transFilter('skip');
+    $scope.skipLabel = null;
+    $scope.placeholderLeft = null;
+    $scope.placeholderRight = null;
+    $scope.itemCount = 0;
+    $scope.questionLabel = '';
+    $scope.defaultQuestionLabel = 'test_reactivity_input_label';
 
-    let isValid = function () {
-      return ($scope.item.value !== undefined && $scope.item.value !== null) || $scope.item.skipped;
+let isValid = function () {
+  const value = $scope.item?.value;
+
+  if (value === undefined || value === null) {
+    return false;
+  }
+
+  const { strong, mild } = value;
+
+  if (!Number.isFinite(strong) || !Number.isFinite(mild)) {
+    return false;
+  }
+
+  const reactionTotal = strong + mild;
+
+  return (
+    strong >= 0 &&
+    mild >= 0 &&
+    reactionTotal <= $scope.itemCount
+  );
+};
+
+    let getQuestionLabel = function () {
+      if ($scope.item.question === '') {
+            return  transFilter($scope.defaultQuestionLabel);
+      } else {
+        return transFilter($scope.item.question);
+      }
+      
+
+    };
+        
+    let getSkipLabel = function (item) {
+      return $scope.settings['skipLabel_' + $scope.language]
+        ? $scope.settings['skipLabel_' + $scope.language]
+        : $scope.settings.skipLabel
+          ? $scope.settings.skipLabel
+          : $scope.defaultSkipLabel;
+    };
+
+    let getPlaceholderLeft = function (item) {
+      return $scope.settings['placeholderLeft_' + $scope.language]
+        ? $scope.settings['placeholderLeft_' + $scope.language]
+        : transFilter('test_reactivity_label_strong');
+    };
+
+    let getPlaceholderRight = function (item) {
+      return $scope.settings['placeholderRight_' + $scope.language]
+        ? $scope.settings['placeholderRight_' + $scope.language]
+        : transFilter('test_reactivity_label_mild');
     };
 
     this.$onInit = function () {
-      $scope.item = this.item;
+      $scope.itemCount = this.itemCount;
+      if ($scope.item === undefined) {
+        $scope.item = this.item;
+      }
+      
+      console.log('itemCount = ', $scope.itemCount);
       if (this.item.extraSettings) $scope.settings = JSON.parse(this.item.extraSettings);
-      $scope.setOptions();
+      $scope.settings['max'] = $scope.itemCount;
+      $scope.settings['min'] = 0;
+      $scope.settings['step'] = 1;
+      try {
+        const values = JSON.parse(this.item.value);
+        $scope.left = parseFloat(values['strong']);
+        $scope.right = parseFloat(values['mild']);
+        $scope.item.value = { strong: $scope.left, mild: $scope.right };
+        console.log($scope.item.value);
+      } catch (ex) {
+        this.item.value = undefined;
+        $scope.left = undefined;
+        $scope.right = undefined;
+      }
 
       $scope.item.isValid = isValid;
-    };
-
-    $scope.setOptions = function () {
-    let optionLabel = '';
-    let criteriaItems = [];
-    if ($scope.item.value !== undefined) {
-      const value = JSON.parse($scope.item.value);
-      optionLabel = value.option;
-      criteriaItems = value.criteria;
-    }
-
-      $scope.options = $scope.settings.options.map(function (option) {
-        if (option.label === optionLabel) {
-          return {
-            value: option.value,
-            label: option.label,
-            criteria: option.criteria.map(function (criterion) {
-              return {
-                label: criterion,
-                selected: criteriaItems.includes(criterion),
-              };
-            }),
-          };
-        } else {
-          return {
-            value: option.value,
-            label: option.label,
-            criteria: option.criteria.map(function (criterion) {
-              return {
-                label: criterion,
-                selected: false,
-              };
-            }),
-          };
-        }
-      });
-      console.log('scope.options: ', $scope.options);
-    };
-
-
-    $scope.updateValue = function (criterionLabel) {
-      $scope.item.value = {};
-      let targetOptionLabel;
-      // find the option that this criterion belongs too
-      $scope.options.forEach((option) => {
-        const targetCriterion = option.criteria.find((y) => y.label === criterionLabel);
-        if (targetCriterion !== undefined) {
-          targetOptionLabel = option.label;
-          $scope.item.value = { option: option.label, criteria: [] };
-          option.criteria.forEach((x) => {
-            if (x.selected === true) {
-              $scope.item.value.criteria.push(x.label);
-            }
-          });
-        } else {
-          option.criteria.forEach((x) => {
-            x.selected = false;
-          });
-        }
-      });
+      $scope.questionLabel = getQuestionLabel();
+      $scope.skipLabel = getSkipLabel($scope.item);
+      $scope.placeholderLeft = getPlaceholderLeft($scope.item);
+      $scope.placeholderRight = getPlaceholderRight($scope.item);
     };
 
     $scope.onFocus = function () {
@@ -89,6 +104,36 @@ testRunner.component('itemReactivity', {
 
     $scope.onBlur = function () {
       $scope.focused = false;
+    };
+
+    $scope.validateTotal = function () {
+    console.log('validateTotal', {
+  left: $scope.left,
+  right: $scope.right,
+  itemCount: $scope.itemCount,
+  leftType: typeof $scope.left,
+  rightType: typeof $scope.right
+});
+  if (!Number.isFinite($scope.left) || !Number.isFinite($scope.right)) {
+    return; 
+  }
+  const total = ($scope.left ?? 0) + ($scope.right ?? 0);
+  const valid = total <= $scope.itemCount;
+
+      if (valid === false) {
+        $scope.reactivityForm.right.$setValidity('totalExceeded', valid);
+        $scope.reactivityForm.left.$setValidity('totalExceeded', valid);
+      } else {
+        $scope.item.value = { strong: $scope.left, mild: $scope.right };
+      }
+    };
+
+    $scope.onSkipChanged = function () {
+      if ($scope.item.skipped) {
+        $scope.item.value = null;
+        $scope.left = null;
+        $scope.right = null;
+      }
     };
   },
 });

@@ -14,7 +14,7 @@
 
 		<div>
 			<md-button class="md-raised" ng-click="add()" ng-disabled="!participant.valid"><md-icon>add</md-icon> {{'add'|trans}}</md-button>
-			<md-button class="md-raised" ng-click="getSessions()"><md-icon>refresh</md-icon> {{'refresh'|trans}}</md-button>
+			<!-- <md-button class="md-raised" ng-click="getSessions()"><md-icon>refresh</md-icon> {{'refresh'|trans}}</md-button> -->
 			<md-button class="md-raised md-warn" ng-click="deleteSelected()" ng-show="selectedSessions.length > 0"><md-icon>delete</md-icon> {{'delete_selected'|trans}}</md-button>
 		</div>
 	</div>
@@ -27,8 +27,8 @@
 						<th md-column md-order-by="fullId"><span>{{'panel_session_test_code'|trans}}</span></th>
 						<th md-column md-order-by="testTitle"><span>{{'panel_session_test_title'|trans}}</span></th>
 						<th md-column md-order-by="dateAssessment"><span>{{'panel_session_date_of_assessment'|trans}}</span></th>
-						<th md-column md-order-by="timeStarted"><span>{{'panel_session_time_started'|trans}}</span></th>
-						<th md-column md-order-by="timeFinished"><span>{{'panel_session_time_finished'|trans}}</span></th>
+						<!-- <th md-column md-order-by="timeStarted"><span>{{'panel_session_time_started'|trans}}</span></th>
+						<th md-column md-order-by="timeFinished"><span>{{'panel_session_time_finished'|trans}}</span></th> -->
 						<th md-column md-order-by="testIteration"><span>{{'panel_session_test_iteration'|trans}}</span></th>
 						<th md-column md-order-by="status"><span>{{'panel_session_status'|trans}}</span></th>
 						<th md-column><span></span></th>
@@ -39,8 +39,8 @@
 						<td md-cell>[[session.fullId]]</td>
 						<td md-cell>{{session.testTitle_trans|trans}}</td>
 						<td md-cell>[[session.dateAssessment ? session.dateAssessment : '-']]</td>
-						<td md-cell>[[session.timeStarted ? session.timeStarted : '-']]</td>
-						<td md-cell>[[session.timeFinished ? session.timeFinished : '-']]</td>
+						<!-- <td md-cell>[[session.timeStarted ? session.timeStarted : '-']]</td>
+						<td md-cell>[[session.timeFinished ? session.timeFinished : '-']]</td> -->
 						<td md-cell>
 						<div ng-if="session.testIteration !== -1">
 						[[session.testIteration === 0 ? 'Initial' : 'Retest ' + session.testIteration ]]
@@ -52,14 +52,17 @@
 						</td>
 						<td md-cell><span session-status="session.status"></span></td>
 						<td md-cell layout="row" layout-align="end center" layout-wrap>
-							<md-button ng-click="goToAudit(session)" ng-if="session.status === 2"><md-icon>show_chart</md-icon> {{'panel_session_audit'|trans}}</md-button>
-							<md-button ng-click="launch(session)"><md-icon>play_arrow</md-icon> {{'panel_session_launch_test'|trans}}</md-button>
+							
+							<md-button ng-click="launch(session)" ng-class="{'md-icon-button': $mdMedia('sm') || $mdMedia('xs')}"><md-icon>play_arrow</md-icon> <span hide-sm hide-xs>{{'panel_session_launch_test'|trans}}</span></md-button>
 
 							<md-menu>
 								<md-button class="md-icon-button" ng-click="$mdMenu.open($event)">
 									<md-icon md-menu-origin>more_vert</md-icon>
 								</md-button>
 								<md-menu-content>
+								<md-menu-item>
+								<md-button ng-click="goToAudit(session)" ng-if="session.status === 2"><md-icon>show_chart</md-icon> {{'panel_session_audit'|trans}}</md-button>
+								</md-menu-item>
 									<md-menu-item ng-if="session.email && session.allowManualInvitationEmail == 1">
 										<md-button ng-click="email(session)"><md-icon>email</md-icon><span md-menu-align-target>{{'panel_session_email_link'|trans}}</span></md-button>
 									</md-menu-item>

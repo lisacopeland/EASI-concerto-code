@@ -57,7 +57,8 @@ getSettings <- function(test, participantId, participantMonths, ageInYears) {
     itemselectionalgo = test$itemSelectionAlgo,
     stopalgo = test$stopAlgo,
     cangoback = test$canGoBack,
-    participantId = participantId
+    participantId = participantId,
+    childsAge = ageInYears
   )
 
   # default settings
@@ -78,14 +79,14 @@ WHERE (minParticipantMonths<='{{months}}' OR minParticipantMonths IS NULL) AND
     extraSetting <- as.list(extraSettings[i, ])
     settings[[tolower(extraSetting$name)]] <- extraSetting$value
   }
-  if (test$scoringAlgo != "norm") {
+  if (isValid(test$scoringAlgo) && ((test$scoringAlgo == "new") || (test$scoringAlgo == "VN"))) {
     settingsTableNew <- paste0(test$code, "_settings_new")
     extraSettingsNew <- concerto.table.query(
       "SELECT * FROM {{settingsTableNew}}",
       list(settingsTableNew = settingsTableNew)
     )
 
-    settings$childsAge <- ageInYears
+
     settings$scoreSettings <- list()
 
     for (i in seq_len(nrow(extraSettingsNew))) {
@@ -95,7 +96,9 @@ WHERE (minParticipantMonths<='{{months}}' OR minParticipantMonths IS NULL) AND
       settings$scoreSettings[[i]] <- row
     }
   }
-
+concerto.log(
+  jsonlite::toJSON(settings, pretty = TRUE, auto_unbox = TRUE)
+)
   settings
 }
 

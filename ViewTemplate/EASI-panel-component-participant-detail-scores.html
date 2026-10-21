@@ -19,7 +19,7 @@
 		</md-switch>
 		<!-- <div ng-show="query.allTests == 1">
 			<md-switch ng-model="displayEmpty" ng-change="allTestsChanged()">
-				{{'Show Tests without Scores'|trans}}
+				{{'panel_results_show_empty'|trans}}
 			</md-switch> 
 		</div> -->
 		<md-switch ng-model="query.tests[test.id]" ng-true-value="1" ng-false-value="0"
@@ -27,30 +27,17 @@
 			[[test.code]]
 		</md-switch>
 	</div>
+	<div layout="row" layout-align="start center">
+		<md-input-container>
+			<label>{{'panel_session_test_iteration'|trans}}</label>
+			<md-select ng-model="query.testIteration" ng-change="fetchScores()">
+				<md-option ng-repeat="testIteration in testSessionIterations" value="{{testIteration.value}}">
+					{{testIteration.label|trans}}
+				</md-option>
+			</md-select>
+		</md-input-container>
 
-	<div layout="row" class="session-row" layout-align="start center">
-
-		<label>{{'panel_results_session'|trans}}</label>
-		
-			<md-radio-group layout="row" ng-model="showInitial" ng-change="showRetestField()">
-				<md-radio-button value="initial" aria-label="Initial">
-					{{'panel_results_session_initial'|trans}}
-				</md-radio-button>
-
-				<md-radio-button value="retest" aria-label="iteration">
-					{{'panel_results_session_retest'|trans}}
-				</md-radio-button>
-			</md-radio-group>
-			
-			<md-input-container class="session-iteration-input" ng-show="showRetest">
-				<label>{{'panel_results_session_number'|trans}}</label>
-				<input ng-model="query.iteration" 
-				       ng-model-options="{debounce:500}" 
-                       ng-change=fetchScores() 
-                       name="iteration" min="1" md-placeholder="Enter retest #"
-					type="number" />
-			</md-input-container>
-		</div>
+	</div>
 
 	<div ng-show="summaryDataSets.length > 0" class="print-page">
 		<md-subheader class="md-primary expandable" ng-click="expandables.summary = !expandables.summary">
@@ -97,6 +84,39 @@
 						</div>
 					</md-list-item>
 				</md-list>
+			</fieldset>
+			<fieldset ng-if="ratingTable.length > 0" style="align-self: stretch; page-break-inside: avoid;">
+				<legend>{{'Reactivity Ratings'|trans}}</legend>
+				<md-table-container class="reactivity-table-container">
+					<table md-table ng-model="ratingTable">
+						<thead md-head>
+							<tr md-row>
+								<th md-column>{{'Test'|trans}}</th>
+								<th md-column>{{'Rating'|trans}}</th>
+							</tr>
+						</thead>
+						<tbody md-body>
+							<tr md-row ng-repeat="rating in ratingTable">
+								<td md-cell>
+									<div style="font-weight: 500;" ng-if="rating.type === 'header'">
+										{{rating.trait|trans}}
+									</div>
+<div ng-if="rating.type !== 'header'"
+     ng-style="{'font-weight': rating.testTitle === 'Overall' ? 500 : 'normal'}">
+    {{rating.testTitle | trans}}
+</div>
+								</td>
+								<td md-cell>
+									<div ng-if="rating.type !== 'header'">
+										{{rating.rating|trans}}
+									</div>
+
+								</td>
+							</tr>
+						</tbody>
+					</table>
+				</md-table-container>
+
 			</fieldset>
 		</div>
 	</div>

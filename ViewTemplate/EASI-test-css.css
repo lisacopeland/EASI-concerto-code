@@ -29,13 +29,6 @@
 test-footer {
 }
 
-.stim-header {
-  display: flex;
-  flex-direction: row;
-  justify-content: space-between;
-  padding: 10px;
-}
-
 .progress-container {
   height: 5px; 
   min-height: 5px;

@@ -126,30 +126,18 @@ getReactivityItemScoringResult <- function(item, itemResponse) {
     ))
   }
 
-concerto.log(
-  jsonlite::toJSON(itemResponse, pretty = TRUE, auto_unbox = TRUE)
-)
+responseValue <- jsonlite::fromJSON(itemResponse$value)
 
-response <- jsonlite::fromJSON(itemResponse$value)
-
-
-concerto.log(
-  jsonlite::toJSON(response, pretty = TRUE, auto_unbox = TRUE)
-)
-  score <- switch(response$option,
-    "Definite" = 2,
-    "Possible" = 1,
-    "None" = 0,
-    NA_real_
-  )
+  score <- NA
+    
     value <- jsonlite::toJSON(
-    response,
+    responseValue,
     auto_unbox = TRUE
   )
   return(list(
     score = score,
     value = as.character(value),
-    label = response$option,
+    label = NA,
     scoreStatus = "scored"
   ))
 }
@@ -340,8 +328,9 @@ if (settings$cangoback == 1 && response$buttonPressed == "previous") {
   direction <- -1
 }
 
+concerto.log("here is testStatus from testAssessment: ")
 concerto.log(
-  jsonlite::toJSON(response, pretty = TRUE, auto_unbox = TRUE)
+  jsonlite::toJSON(response$testStatus, pretty = TRUE, auto_unbox = TRUE)
 )
 insertSql <- createSql(response, selectedItems, test, session, settings, responseTable)
 
@@ -355,3 +344,4 @@ concerto.table.query(insertSql)
 
 # reading responses
 responses <- concerto.table.query("SELECT * FROM {{responseTable}} WHERE session_id='{{session_id}}'", list(responseTable = responseTable, session_id = session$id))
+testStatus <- response$testStatus
