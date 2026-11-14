@@ -1,18 +1,19 @@
 <src>
-  <div layout="column" layout-align="center stretch" class="item-reactivity"
+
+  <div ng-if="!isSrItem" tabindex="0" layout="column" layout-align="center stretch" class="item-reactivity"
     md-colors="{borderColor:'default-primary'}">
     <div class="item-reactivity-question">
-     {{questionLabel}}
+      {{questionLabel}}
     </div>
 
     <div ng-form="reactivityForm" layout="row" layout-align="start center" class="item-reactivity-inputs-container">
       <md-input-container>
         <label>{{placeholderLeft|trans}}</label>
-        <input ng-model="left" type="number" name="left" ng-min="settings.min" ng-max="settings.max"
-          ng-step="settings.step" ng-model-options="{ updateOn: 'default' }" ng-focus="onFocus()" ng-blur="onBlur()" class="md-primary"
-          ng-required="item.required == 1 && !item.skippable" ng-change="validateTotal()" ng-disabled="item.skipped">
-        <div ng-messages="reactivityForm.left.$error"
-             ng-if="reactivityForm.left.$touched ||
+        <input ng-model="reactivity.left" type="number" name="left" ng-min="settings.min" ng-max="settings.max"
+          ng-step="settings.step" ng-model-options="{ updateOn: 'default' }" ng-focus="onFocus()" ng-blur="onBlur()"
+          class="md-primary" ng-required="item.required == 1 && !item.skippable" ng-change="validateTotal()"
+          ng-disabled="item.skipped">
+        <div ng-messages="reactivityForm.left.$error" ng-if="reactivityForm.left.$touched ||
             reactivityForm.left.$touched" multiple>
           <div ng-message="min">{{ 'test_min_value'|trans:{min: settings.min} }}</div>
           <div ng-message="max">{{ 'test_max_value'|trans:{max: settings.max} }}</div>
@@ -20,23 +21,24 @@
       </md-input-container>
       <md-input-container>
         <label>{{placeholderRight|trans}}</label>
-        <input ng-model="right" type="number" name="right" ng-min="settings.min" ng-max="settings.max"
-          ng-step="settings.step" ng-model-options="{ updateOn: 'default' }" ng-focus="onFocus()" ng-blur="onBlur()" class="md-primary"
-          ng-required="item.required == 1 && !item.skippable" ng-change="validateTotal()" ng-disabled="item.skipped">
-        <div ng-messages="reactivityForm.right.$error"
-             ng-if="reactivityForm.right.$touched ||
+        <input ng-model="reactivity.right" type="number" name="right" ng-min="settings.min" ng-max="settings.max"
+          ng-step="settings.step" ng-model-options="{ updateOn: 'default' }" ng-focus="onFocus()" ng-blur="onBlur()"
+          class="md-primary" ng-required="item.required == 1 && !item.skippable" ng-change="validateTotal()"
+          ng-disabled="item.skipped">
+        <div ng-messages="reactivityForm.right.$error" ng-if="reactivityForm.right.$touched ||
             reactivityForm.right.$touched" multiple>
           <div ng-message="min">{{ 'test_min_value'|trans:{min: settings.min} }}</div>
           <div ng-message="max">{{ 'test_max_value'|trans:{max: settings.max} }}</div>
         </div>
       </md-input-container>
     </div>
-            <div ng-messages="reactivityForm.right.$error"
-             ng-if="reactivityForm.right.$touched ||
+    <div ng-messages="reactivityForm.right.$error" ng-if="reactivityForm.right.$touched ||
             reactivityForm.left.$touched" multiple>
-          <div ng-message="totalExceeded">
-            Total cannot exceed {{itemCount}}.
-          </div>
-        </div>
+      <div ng-message="totalExceeded">
+        Total cannot exceed {{itemCount}}.
+      </div>
+    </div>
   </div>
-</src>
+  <item-options ng-if="isSrItem" tabindex="0" item="srItem" on-change="handleSrItemChange(changeResult)"></item-options>
+
+</src> 

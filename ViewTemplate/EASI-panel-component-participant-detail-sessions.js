@@ -92,10 +92,11 @@ testRunner.component('participantDetailSessions', {
 
     $scope.goToAudit = function(session) {
       const oldPath = $location.path();
-      const newPath = '/participant/'+$scope.participant.id+'/audit/'+session.fullId;
+      const newPath = '/participant/'+$scope.participant.id+'/audit/'+session.fullId+'-'+session.testIteration;
       
       if(oldPath !== newPath) {
-        $location.path('/participant/'+$scope.participant.id+'/audit/'+session.fullId);
+        //$location.path('/participant/'+$scope.participant.id+'/audit/'+session.fullId);
+        $location.path(newPath);
       } else {
         $route.reload();
       }

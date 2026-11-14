@@ -186,10 +186,10 @@ lib <- list(
       scoreableItems$id
     )
 
-    scoreableResponses <- scoringResponses[
-      responseKeys %in% itemKeys &
-        scoringResponses$scoreStatus == "scored",
-    ]
+scoreableResponses <- scoringResponses[
+  responseKeys %in% itemKeys &
+    scoringResponses$scoreStatus %in% c("scored", "imputed"),
+]
 
     scoreableResponses
   },

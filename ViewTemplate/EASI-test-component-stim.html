@@ -3,7 +3,8 @@
     <!-- box around stimulus -->
     <div class="stim-header" layout="row" layout-align="start center">
 
-      <div flex>
+      <div layout="row" layout-align="start end" flex>
+        <div style="margin: 1em 0;">{{stimulus.stimulusId}}.</div>
         <div class="stem" ng-html="stimulus.stimulousStemTrans|trans" ng-if="stimulus.stimulousStemTrans"></div>
       </div>
       <div layout="row" layout-align="end center">

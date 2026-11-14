@@ -21,6 +21,13 @@ const defaultColors = [
   '#651067',
 ];
 
+const scoreOrder = {
+  'Z Score': 0,
+  'Percentile': 1,
+  'Raw Score': 2,
+  'Measure': 3
+};
+
 testRunner.component('participantDetailScores', {
   templateUrl: '/ViewTemplate/EASI-panel-component-participant-detail-scores/html',
   bindings: {
@@ -48,31 +55,32 @@ testRunner.component('participantDetailScores', {
       { label: 'Initial', value: '0' },
       { label: 'All', value: '*' },
     ];
-    $scope.ratingOrder = [{
-      trait: 'Tactile hyperreactivity',
-      testCodes: ['TPL', 'TPD', 'TPS', 'TPO', 'SR', 'Overall']
-    },
-    {
-      trait: 'Tactile hyporeactivity',
-      testCodes: ['TPL', 'TPD', 'TPS', 'Overall']
-    },
-    {
-      trait: 'Auditory hyperreactivity',
-      testCodes: ['AL', 'SR', 'Overall']
-    },
-    {
-      trait: 'Auditory hyporeactivity',
-      testCodes: ['AL', 'Overall']
-    },
-    {
-      trait: 'Gravitational hyperreactivity',
-      testCodes: ['PC', 'SR', 'Overall']
-    },
-    {
-      trait: 'Olfactory hyperreactivity',
-      testCodes: ['SR', 'Overall']
-    },
-  ]
+    $scope.ratingOrder = [
+      {
+        trait: 'Tactile hyperreactivity',
+        testCodes: ['TPL', 'TPD', 'TPS', 'TPO', 'SR', 'Overall'],
+      },
+      {
+        trait: 'Tactile hyporeactivity',
+        testCodes: ['TPL', 'TPD', 'TPS', 'Overall'],
+      },
+      {
+        trait: 'Auditory hyperreactivity',
+        testCodes: ['AL', 'SR', 'Overall'],
+      },
+      {
+        trait: 'Auditory hyporeactivity',
+        testCodes: ['AL', 'Overall'],
+      },
+      {
+        trait: 'Gravitational hyperreactivity',
+        testCodes: ['PC', 'SR', 'Overall'],
+      },
+      {
+        trait: 'Olfactory hyperreactivity',
+        testCodes: ['SR', 'Overall'],
+      },
+    ];
     $scope.showRetest = false;
     $scope.query = {
       participantId: null,
@@ -121,7 +129,7 @@ testRunner.component('participantDetailScores', {
     this.$onInit = async function () {
       $scope.participant = this.participant;
       $scope.query.participantId = this.participant.id;
-            $scope.maxTestIteration = await sessions.fetchSessionMaxIteration($scope.participant.id);
+      $scope.maxTestIteration = await sessions.fetchSessionMaxIteration($scope.participant.id);
       if ($scope.maxTestIteration > 0) {
         for (let i = 1; i <= $scope.maxTestIteration; i++) {
           $scope.testSessionIterations.push({ label: `Retest ${i}`, value: i.toString() });
@@ -223,10 +231,11 @@ testRunner.component('participantDetailScores', {
         let data = [];
         data = $scope.scoresCollection
           .filter(
-            (score) => score.testCode === summaryScore.testCode && score.name === summaryScore.name,
+            (score) => score.testCode === summaryScore.testCode && score.name.toLowerCase() === summaryScore.name.toLowerCase(),
           )
           .map((score) => {
-            if (score.name.indexOf('z score') != -1)
+            
+            if (score.name.toLowerCase().indexOf('z score') != -1)
               score.value = Math.max(-3, Math.min(score.value, 3));
             score.label = summaryScore.label;
             return score;
@@ -309,19 +318,38 @@ testRunner.component('participantDetailScores', {
     };
 
     // This is a fetch for the template
-    $scope.getTestScores = function (testCode, withFeedbackOnly = false) {
-      // Return from scoresCollection all rows where the testcode is testcode params and (not withfeedbackonly or e.feedback)
-      return $scope.scoresCollection.filter(
-        (e) => e.testCode === testCode && (!withFeedbackOnly || e.feedback),
-      );
+    $scope.getTestScores = function (testCode) {
+      return $scope.scoresCollection.filter((e) => e.testCode === testCode);
     };
+    
+    // Used in the template to display the message about completion
+    
+    $scope.getFirstTestScore = function (testCode) {
+      return $scope.scoresCollection.find((score) => score.testCode === testCode);
+    };
+    
+    $scope.isAtLeastHalfCompleted = function (testCode) {
+    const score = $scope.getFirstTestScore(testCode);
+    if (score.itemsCompleted == null || score.scorableStimItems == null) {
+        return true;
+    }
 
+    const completed = Number(score.itemsCompleted);
+    const total = Number(score.scorableStimItems);
+
+    if (!Number.isFinite(completed) || !Number.isFinite(total) || total <= 0) {
+        return false;
+    }
+
+    return completed >= Math.ceil(total / 2);
+};
+    
+    
     $scope.fetchScores = function () {
       $scope.ongoingFetchesNum++;
       scores.fetch($scope.query).then((response) => {
-        $scope.scoresCollection = response.collection;
+        $scope.scoresCollection = $scope.sortScores(response.collection);
         $scope.reactivityCollection = response.reactivityCollection;
-        console.log('reactivity: ', $scope.reactivityCollection);
         $scope.makeRatingTable();
         $scope.allTests = response.tests;
         // Test selections are the switches
@@ -338,22 +366,55 @@ testRunner.component('participantDetailScores', {
       });
     };
 
-    $scope.makeRatingTable = function() {
-      $scope.ratingTable = [];
-      $scope.ratingOrder.forEach(ratingOrderItem => {
-        const myRatings = $scope.reactivityCollection.filter(rating => rating.trait === ratingOrderItem.trait)
-        $scope.ratingTable.push({ trait: ratingOrderItem.trait, type: 'header' })
-        ratingOrderItem.testCodes.forEach(code => {
-          let rating;
-          if (code !== 'Overall') {
-            rating = myRatings.find(x => x.testCode === code)
-          } else {
-            rating = myRatings.find(x => x.testCode === '')
-          }          
-          $scope.ratingTable.push({...rating, type: 'rating'})
-        })
-      })
+    $scope.sortScores= function(scores) {
+    scores.forEach(score => {
+      score.name = score.name.replace(
+      /\b(z score|percentile|raw score|measure)\b/gi,
+      match => match.replace(/\b\w/g, char => char.toUpperCase())
+    );
+    });
+       const testOrder = [...new Set(scores.map(s => s.testCode))];
+
+       const getScoreOrder = (name) => {
+       const scoreType = Object.keys(scoreOrder)
+         .find(type => name.endsWith(type));
+
+       return scoreOrder[scoreType] ?? 99;
+       };
+
+       scores.sort((a, b) => {
+       const testCompare =
+         testOrder.indexOf(a.testCode) - testOrder.indexOf(b.testCode);
+
+       if (testCompare !== 0) {
+         return testCompare;
+       }
+
+       return getScoreOrder(a.name) - getScoreOrder(b.name);
+      });
+      return scores;
     }
+
+    $scope.makeRatingTable = function () {
+      $scope.ratingTable = [];
+      if ($scope.reactivityCollection.length > 0) {
+        $scope.ratingOrder.forEach((ratingOrderItem) => {
+          const myRatings = $scope.reactivityCollection.filter(
+            (rating) => rating.trait === ratingOrderItem.trait,
+          );
+          $scope.ratingTable.push({ trait: ratingOrderItem.trait, type: 'header' });
+          ratingOrderItem.testCodes.forEach((code) => {
+            let rating;
+            if (code !== 'Overall') {
+              rating = myRatings.find((x) => x.testCode === code);
+            } else {
+              rating = myRatings.find((x) => x.testCode === '');
+            }
+            $scope.ratingTable.push({ ...rating, type: 'rating' });
+          });
+        });
+      }
+    };
 
     $scope.updateCharts = function () {
       $scope.selectedTests =

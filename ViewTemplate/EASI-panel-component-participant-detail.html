@@ -20,9 +20,6 @@
 			<md-nav-item md-nav-click="goTo('audit')" name="audit" ng-disabled="!participant.valid">
 				{{'panel_client_audit'|trans}}
 			</md-nav-item>
-			<md-nav-item md-nav-click="goTo('demographics')" name="demographics" ng-disabled="!participant.valid">
-				{{'demographics'|trans}}
-			</md-nav-item>
 			<md-nav-item md-nav-click="goTo('edit')" name="edit">
 				{{'edit'|trans}}
 			</md-nav-item>
@@ -32,7 +29,6 @@
 			<participant-detail-sessions participant="participant" ng-switch-when="sessions"></participant-detail-sessions>
 			<participant-detail-scores participant="participant" ng-switch-when="scores"></participant-detail-scores>
 			<participant-detail-audit participant="participant" ng-switch-when="audit"></participant-detail-audit>
-			<participant-detail-demographics participant="participant" ng-switch-when="demographics"></participant-detail-demographics>
 			<participant-detail-edit participant="participant" ng-switch-default></participant-detail-edit>
 		</div>
 	</md-content>

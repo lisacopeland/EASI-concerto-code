@@ -91,7 +91,6 @@ if (nrow(responses) > 0) {
 }
 
 childsAgeInYears <- lib$getAgeYears(participant$dateOfBirth, session$dateAssessment)
-concerto.log(paste0("date of birth: ", participant$dateOfBirth, " dateAssessment: ", session$dateAssessment, " age: ",childsAgeInYears ))
 settings <- lib$getSettings(test, participant$id, session$participantMonths, childsAgeInYears)
 
 .branch <- "intro"

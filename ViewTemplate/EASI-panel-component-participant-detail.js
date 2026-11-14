@@ -22,6 +22,7 @@ testRunner.component('participantDetail', {
     }
 
     $scope.goTo = function(section) {
+      $location.path('/participant/' + $scope.participant.id + '/' + section);
       $scope.section = section;
     }
 

@@ -31,9 +31,13 @@ getCompositeGroups <- function(compositeGroup) {
 }
 
 items$test <- test$code
+items$itemWeighting <- 1
 responses$test <- test$code
 
 settings$testIteration <- session$testIteration
+settings$testCode <- test$code
+settings$sessionId <- session$id
+
 if (concerto$globals$easi$lib$isValid(settings$scoringalgo)) {
   scores <- concerto$globals$easi$lib$calcScores(responses, items, settings)
 }
@@ -52,8 +56,6 @@ if ("PRAXIS" %in% compositeGroups) {
 }
 
 if ("REACTIVITY" %in% compositeGroups) {
-    concerto.log("hi from test scoring code - going to invoke reactivity scoring")
-    settings$testCode <- test$code
     settings$discontinued <- testStatus$discontinued
     settings$discontinueReason <- testStatus$discontinueReason
     runReactivityCompositeScoring(settings, session$participant_id)

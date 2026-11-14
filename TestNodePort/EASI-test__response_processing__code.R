@@ -93,21 +93,20 @@ getItemScoringResult <- function(item, itemResponse) {
         score = 0,
         value = 0,
         label = label,
-        scoreStatus = "scored"
+        scoreStatus = "imputed"
       ))
     } else {
       return(list(
         score = NA_real_,
         value = NA_real_,
         label = NA_real_,
-        scoreStatus = "not scored"
+        scoreStatus = "skipped"
       ))
     }
   }
 
   score <- getItemScore(item, itemResponse)
   label <- getItemResponseLabel(item, itemResponse)
-
   list(
     score = score,
     value = itemResponse$value,
@@ -126,11 +125,10 @@ getReactivityItemScoringResult <- function(item, itemResponse) {
     ))
   }
 
-responseValue <- jsonlite::fromJSON(itemResponse$value)
-
+  responseValue <- itemResponse$value
   score <- NA
-    
-    value <- jsonlite::toJSON(
+
+  value <- jsonlite::toJSON(
     responseValue,
     auto_unbox = TRUE
   )
@@ -216,8 +214,8 @@ createResponseList <- function(itemResponses, items, ageExcludedItemIds = NULL) 
         score = 0,
         label = "",
         skipped = 0,
-        skipReason = " ",
-        scoreStatus = "scored"
+        skipReason = "",
+        scoreStatus = "imputed"
       )
     } else {
       itemResponse <- getItemResponse(item, itemResponses)
@@ -327,11 +325,6 @@ if (response$buttonPressed == "next") {
 if (settings$cangoback == 1 && response$buttonPressed == "previous") {
   direction <- -1
 }
-
-concerto.log("here is testStatus from testAssessment: ")
-concerto.log(
-  jsonlite::toJSON(response$testStatus, pretty = TRUE, auto_unbox = TRUE)
-)
 insertSql <- createSql(response, selectedItems, test, session, settings, responseTable)
 
 concerto.table.query("DELETE FROM {{responseTable}} WHERE session_id='{{session_id}}'", list(

@@ -51,11 +51,9 @@
 							<th md-column md-order-by="score"><span>{{'panel_audit_response_raw_score'|trans}}</span>
 							</th>
 							<th md-column md-order-by="scoreStatus"><span>{{'panel_audit_response_score_status'|trans}}</span>
+							</th>	
+							<th md-column md-order-by="skipReason"><span>{{'panel_audit_response_skipreason'|trans}}</span>
 							</th>							
-							<!-- <th md-column md-order-by="skipped"><span>{{'panel_audit_response_skipped'|trans}}</span>
-							</th> -->
-							<!-- <th md-column md-order-by="excludedFromScoring">
-								<span>{{'panel_audit_response_excluded_from_scoring'|trans}}</span></th> -->
 							<th md-column md-order-by="trait"><span>{{'panel_audit_response_trait'|trans}}</span></th>
 							<th md-column md-order-by="timeCreated">
 								<span>{{'panel_audit_response_submission_time'|trans}}</span></th>
@@ -69,13 +67,7 @@
 							<td md-cell>[[response.value]]</td>
 							<td md-cell>[[response.score]]</td>
 							<td md-cell>[[response.scoreStatus|trans]]</td>
-							<!-- <td md-cell>[[getSkippedLabel(response.skipped)]] -->
-							</td>							
-							<!-- <td md-cell>
-								<md-checkbox ng-model="response.excludeFromScoring" ng-disabled="true" ng-true-value="1"
-									ng-false-value="0">
-								</md-checkbox>
-							</td> -->
+							<td md-cell>[[response.skipReason|trans]]</td>
 							<td md-cell>{{response.trait|trans}}</td>
 							<td md-cell>[[response.timeCreated]]</td>
 						</tr>
@@ -100,8 +92,6 @@
 						</div>
 					</md-list-item>
 				</md-list>
-
-				<p ng-repeat="score in scores" ng-if="score.feedback">{{score.feedback_trans|trans}}</p>
 			</fieldset>
 		</div>
 	</div>

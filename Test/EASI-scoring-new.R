@@ -35,8 +35,8 @@ getScorableItems <- function(responses, items, trait = NULL) {
 }
 
 getScoreRange <- function(responses, items) {
-  rawScore <- sum(responses$score)
-
+  # rawScore <- sum(responses$score)
+  rawScore <- 0
   minimumScore <- 0
   maximumScore <- 0
 
@@ -54,11 +54,12 @@ getScoreRange <- function(responses, items) {
       item$optionScore4,
       item$optionScore5
     )
-
+    itemWeight <- item$itemWeighting[1]
+    rawScore <- rawScore + responses$score[i] * itemWeight    
     optionScores <- optionScores[!is.na(optionScores)]
 
-    minimumScore <- minimumScore + min(optionScores)
-    maximumScore <- maximumScore + max(optionScores)
+    minimumScore <- minimumScore + min(optionScores) * itemWeight
+    maximumScore <- maximumScore + max(optionScores) * itemWeight
   }
 
   adjustedScore <- rawScore
@@ -225,6 +226,7 @@ calculateExpectedScore <- function(responses, items, abilityEstimate) {
 
     itemDifficulty <- items$itemDifficulty[itemIndex]
     stepDifficulty <- jsonlite::fromJSON(items$stepDifficulty[itemIndex])
+    itemWeight <- items$itemWeighting[itemIndex]
     perItemResults <- perItemMath(
       itemDifficulty,
       abilityEstimate,
@@ -232,8 +234,8 @@ calculateExpectedScore <- function(responses, items, abilityEstimate) {
       stepDifficulty
     )
 
-    expectedScore <- expectedScore + perItemResults$expectation
-    modelVariance <- modelVariance + perItemResults$variance
+    expectedScore <- expectedScore + itemWeight * perItemResults$expectation
+    modelVariance <- modelVariance + itemWeight * perItemResults$variance
     outfitMeanSquareNumerator <- outfitMeanSquareNumerator + perItemResults$itemOutfitMeanSquareNumerator
     infitMeanSquareNumerator <- infitMeanSquareNumerator + perItemResults$itemInfitMeanSquareNumerator
     infitMeanSquareDivisor <- infitMeanSquareDivisor + perItemResults$itemInfitMeanSquareDivisor
@@ -312,12 +314,10 @@ createScores <- function(
   b3,
   sd
 ) {
-  rawScoreProp <- concerto$globals$easi$lib$getPropName(trait, "raw score", includeTraitInScoreName)
-  zScoreProp <- concerto$globals$easi$lib$getPropName(trait, "z score", includeTraitInScoreName)
-  percentileProp <- concerto$globals$easi$lib$getPropName(trait, "percentile", includeTraitInScoreName)
-  meanProp <- concerto$globals$easi$lib$getPropName(trait, "predicted mean", includeTraitInScoreName)
-  sdProp <- concerto$globals$easi$lib$getPropName(trait, "sd", includeTraitInScoreName)
-  measureProp <- concerto$globals$easi$lib$getPropName(trait, "measure", includeTraitInScoreName)
+  rawScoreProp <- concerto$globals$easi$lib$getPropName(trait, "Raw Score", includeTraitInScoreName)
+  zScoreProp <- concerto$globals$easi$lib$getPropName(trait, "Z Score", includeTraitInScoreName)
+  percentileProp <- concerto$globals$easi$lib$getPropName(trait, "Percentile", includeTraitInScoreName)
+  measureProp <- concerto$globals$easi$lib$getPropName(trait, "Measure", includeTraitInScoreName)
 
   predictedMean <- b0 +
     b1 * age +
@@ -326,11 +326,9 @@ createScores <- function(
 
   zScore <- (measure - predictedMean) / sd
   scores <- list()
-  scores[[rawScoreProp]] <- rawScore
   scores[[zScoreProp]] <- zScore
-  scores[[meanProp]] <- predictedMean
-  scores[[percentileProp]] <- round(100 * pnorm(zScore))
-  scores[[sdProp]] <- sd
+  scores[[percentileProp]] <- round(100 * pnorm(zScore))  
+  scores[[rawScoreProp]] <- rawScore
   scores[[measureProp]] <- measure
   scores
 }

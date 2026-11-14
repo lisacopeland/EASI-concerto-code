@@ -12,7 +12,9 @@ testRunner.component('participantDetailAudit', {
     $scope.scores = [];
     $scope.responses = [];
     $scope.initial = true;
-
+    $scope.initialIteration = transFilter('Initial');
+    $scope.allIterations = transFilter('All');
+    
     $scope.ongoingFetchesNum = 0;
     $scope.expandables = {
       responses: true,
@@ -23,8 +25,8 @@ testRunner.component('participantDetailAudit', {
     };
     $scope.maxTestIteration = 0;
     $scope.testSessionIterations = [
-      { label: 'Initial', value: '0' },
-      { label: 'All', value: '*' },
+      { label: $scope.initialIteration, value: '0' },
+      { label: $scope.allIterations, value: '*' },
     ];
 
     this.$onInit = async function () {
@@ -32,17 +34,23 @@ testRunner.component('participantDetailAudit', {
       $scope.maxTestIteration = await sessions.fetchSessionMaxIteration($scope.participant.id);
       if ($scope.maxTestIteration > 0) {
         for (let i = 1; i <= $scope.maxTestIteration; i++) {
-          $scope.testSessionIterations.push({ label: `Retest ${i}`, value: i });
+          const iterationLabel = transFilter('session_iteration', { value: i }) 
+          $scope.testSessionIterations.push({ label: iterationLabel, value: i });
+          // $scope.testSessionIterations.push({ label: `Retest ${i}`, value: i });
         }
       }
+      if ($routeParams.action) {
+        const param = $routeParams.action;
+        const lastDash = param.lastIndexOf('-');
+        $scope.selectedSessionFullId = param.substring(0, lastDash);
+        $scope.selectedTestIteration = param.substring(lastDash + 1);
+        await $scope.refreshSessions();
+        $scope.refresh();
+      } else {
+        $scope.selectedSessionFullId = null;
+        $scope.refreshSessions();
+      }
 
-      // now given that you have max test iteration, check whether you were routed here
-      $scope.refreshSessions().then(() => {
-              if ($routeParams.action) {
-          $scope.selectedSessionFullId = $routeParams.action;
-          $scope.refresh();
-        }
-      });
     };
 
     let getSession = function (fullId) {
@@ -50,7 +58,7 @@ testRunner.component('participantDetailAudit', {
     };
 
     $scope.getStatusLabel = function() {
-      if ($scope.session === null) {
+      if ($scope.session === undefined || $scope.session === null) {
         return ""
       }
         if ($scope.session.status === 2) {
@@ -75,11 +83,10 @@ testRunner.component('participantDetailAudit', {
     // for populating the session selector
     // TODO: status should be described better
     $scope.refreshSessions = function () {
-       
           $scope.session = null;
           $scope.scores = [];
           $scope.responses = [];
-          $scope.selectedSessionFullId = null;
+          
           $scope.$applyAsync();
         
       return sessions

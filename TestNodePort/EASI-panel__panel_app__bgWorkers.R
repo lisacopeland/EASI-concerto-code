@@ -1116,18 +1116,18 @@ getAdminPermissionSql <- function(admin, alias = "") {
 getTestIterationSql <- function(iteration, alias = "") {
   iterationSql <- ""
   prefix <- if (alias == "") "" else paste0(alias, ".")
-  
+
   if (iteration != "*") {
-  iterationSql <- paste0(
-    " AND (",
-    prefix,
-    "testIteration = ",
-    iteration,
-    ")"
+    iterationSql <- paste0(
+      " AND (",
+      prefix,
+      "testIteration = ",
+      iteration,
+      ")"
     )
-  } 
-  iterationSql
   }
+  iterationSql
+}
 
 getSessionSelectionSql <- function(session, alias = "") {
   prefix <- if (alias == "") "" else paste0(alias, ".")
@@ -1328,9 +1328,7 @@ recalculateScores <- function(participant) {
       if (length(compositesToRecalculate) > 0) {
         for (composite in compositesToRecalculate) {
           composite$settings$testIteration <- composite$testIteration
-          concerto.log("hi from recalc scores - going to invoke composite scoring")
           scoringModuleName <- "EASI-scoring-composite"
-          concerto.log("hi from run composite scoring, here we go!")
           scoringResult <- concerto.test.run(scoringModuleName, list(
             settings = composite$settings,
             participant_id = participant$id,
@@ -1421,12 +1419,12 @@ addParticipant <- function(participant) {
 
   concerto.table.query(
     "
-INSERT INTO EASI_participants SET
-customId='{{customId}}',
-admin_id='{{admin_id}}',
-diagnosesSelected='[]',
-researchProjectSelected='[]'
-",
+    INSERT INTO EASI_participants SET
+    customId='{{customId}}',
+    admin_id='{{admin_id}}',
+    diagnosesSelected='[]',
+    researchProjectSelected='[]'
+    ",
     params
   )
   as.list(concerto.table.query(
@@ -1471,29 +1469,29 @@ createParticipant <- function(participant) {
   )
   concerto.table.query(
     "
-INSERT INTO EASI_participants
-SET
-  customId='{{customId}}',
-  dateOfBirth='{{dateOfBirth}}',
-  countryOfResidence='{{countryOfResidence}}',
-  admin_id='{{admin_id}}',
-  gender='{{gender}}',
-  languageCode='{{languageCode}}',
-  diagnoses='{{diagnoses}}',
-  diagnosesSelected='{{diagnosesSelected}}',
-  valid='{{valid}}',
-  demographicsStatus='{{demographicsStatus}}',
-  demographicsToken='{{demographicsToken}}',
-  initials='{{initials}}',
-  email='{{email}}',
-  assessmentReason='{{assessmentReason}}',
-  clinicalAssessmentReferrer='{{clinicalAssessmentReferrer}}',
-  researchProjectSelected='{{researchProjectSelected}}',
-  researchGroup='{{researchGroup}}',
-  lastAssessmentDate=NULL,
-  archived='{{archived}}',
-  exportExclusion='{{exportExclusion}}'
-",
+    INSERT INTO EASI_participants
+    SET
+      customId='{{customId}}',
+      dateOfBirth='{{dateOfBirth}}',
+      countryOfResidence='{{countryOfResidence}}',
+      admin_id='{{admin_id}}',
+      gender='{{gender}}',
+      languageCode='{{languageCode}}',
+      diagnoses='{{diagnoses}}',
+      diagnosesSelected='{{diagnosesSelected}}',
+      valid='{{valid}}',
+      demographicsStatus='{{demographicsStatus}}',
+      demographicsToken='{{demographicsToken}}',
+      initials='{{initials}}',
+      email='{{email}}',
+      assessmentReason='{{assessmentReason}}',
+      clinicalAssessmentReferrer='{{clinicalAssessmentReferrer}}',
+      researchProjectSelected='{{researchProjectSelected}}',
+      researchGroup='{{researchGroup}}',
+      lastAssessmentDate=NULL,
+      archived='{{archived}}',
+      exportExclusion='{{exportExclusion}}'
+    ",
     params
   )
 
@@ -1555,22 +1553,22 @@ saveParticipant <- function(newParticipant) {
     {
       concerto.table.query(
         "
-UPDATE EASI_participants SET
-dateOfBirth='{{dateOfBirth}}',
-countryOfResidence='{{countryOfResidence}}',
-gender='{{gender}}',
-languageCode='{{languageCode}}',
-diagnoses='{{diagnoses}}',
-diagnosesSelected='{{diagnosesSelected}}',
-initials='{{initials}}',
-email=IF('{{email}}'='', NULL, '{{email}}'),
-demographicsToken='{{demographicsToken}}',
-assessmentReason='{{assessmentReason}}',
-clinicalAssessmentReferrer=IF('{{clinicalAssessmentReferrer}}'='', NULL, '{{clinicalAssessmentReferrer}}'),
-researchProjectSelected='{{researchProjectSelected}}',
-exportExclusion=IF('{{exportExclusion}}'='', exportExclusion, '{{exportExclusion}}'),
-valid=1
-WHERE id='{{id}}'",
+        UPDATE EASI_participants SET
+        dateOfBirth='{{dateOfBirth}}',
+        countryOfResidence='{{countryOfResidence}}',
+        gender='{{gender}}',
+        languageCode='{{languageCode}}',
+        diagnoses='{{diagnoses}}',
+        diagnosesSelected='{{diagnosesSelected}}',
+        initials='{{initials}}',
+        email=IF('{{email}}'='', NULL, '{{email}}'),
+        demographicsToken='{{demographicsToken}}',
+        assessmentReason='{{assessmentReason}}',
+        clinicalAssessmentReferrer=IF('{{clinicalAssessmentReferrer}}'='', NULL, '{{clinicalAssessmentReferrer}}'),
+        researchProjectSelected='{{researchProjectSelected}}',
+        exportExclusion=IF('{{exportExclusion}}'='', exportExclusion, '{{exportExclusion}}'),
+        valid=1
+        WHERE id='{{id}}'",
         params
       )
 
@@ -1605,13 +1603,15 @@ autoNominate <- function(participants) {
   if (nrow(tests) > 0) {
     for (i in 1:nrow(tests)) {
       test <- tests[i, ]
-
       autoInvitationSessions <- data.frame()
 
       if (nrow(participants) > 0) {
         for (j in 1:nrow(participants)) {
           participant <- participants[j, ]
-
+          ageInYears <-  concerto$globals$easi$lib$getAgeYears(participant$dateOfBirth, Sys.Date())
+          if ((test$code == 'TPO') && (ageInYears < 4)) {
+            next
+          }
           token <- paste0(
             sample(c(letters, LETTERS, 0:9), replace = T),
             collapse = ""
@@ -1633,19 +1633,16 @@ autoNominate <- function(participants) {
 
           session <- as.list(concerto.table.query(
             "
-SELECT session.*, participant.email, testIteration, participant.languageCode, '{{testCode}}' AS testCode, '{{testId}}' AS testId
-FROM {{testCode}}_sessions AS session
-LEFT JOIN EASI_participants AS participant ON participant.id=session.participant_id
-WHERE session.id='{{id}}'",
+            SELECT session.*, participant.email, testIteration, participant.languageCode, '{{testCode}}' AS testCode, '{{testId}}' AS testId
+            FROM {{testCode}}_sessions AS session
+            LEFT JOIN EASI_participants AS participant ON participant.id=session.participant_id
+            WHERE session.id='{{id}}'",
             list(
               testCode = test$code,
               testId = test$id,
               id = concerto.table.lastInsertId()
             )
           ))
-          concerto.log(
-            jsonlite::toJSON(session, pretty = TRUE, auto_unbox = TRUE)
-          )
 
           if (test$autoInvitationEmail == 1) {
             autoInvitationSessions <- rbind(
@@ -1673,10 +1670,10 @@ fetchAllTests <- function() {
   )
   tests <- concerto.table.query(
     "
-SELECT
-*,
-IFNULL({{titleTransCol}}, title) title_trans
-FROM EASI_tests ORDER BY orderIndex ASC",
+    SELECT
+    *,
+    IFNULL({{titleTransCol}}, title) title_trans
+    FROM EASI_tests ORDER BY orderIndex ASC",
     list(titleTransCol = titleTransCol)
   )
   tests
@@ -1687,9 +1684,7 @@ fetchTestSessions <- function(query) {
   if (!is.list(admin)) {
     return(NULL)
   }
-  concerto.log(
-    jsonlite::toJSON(query, pretty = TRUE, auto_unbox = TRUE)
-  )
+
   sessions <- concerto.table.query(
     "SELECT * from {{testCode}}_sessions where participant_id = '{{participantId}}'",
     list(testCode = query$testCode, participantId = query$participantId)
@@ -1738,11 +1733,6 @@ fetchSessions <- function(query) {
     return(NULL)
   }
 
-concerto.log("hi from fetchsessions")
-concerto.log(
-  jsonlite::toJSON(query, pretty = TRUE, auto_unbox = TRUE)
-)
-
   columns <- c(
     fullId = "fullId",
     testTitle = "testTitle",
@@ -1756,23 +1746,21 @@ concerto.log(
   orderSql <- getOrderSql(query$order, columns)
   limitSql <- getLimitSql(query)
   adminSql <- getAdminPermissionSql(admin, "p")
-iterationSql <- ""
+  iterationSql <- ""
 
-if (query$testIteration != "*") {
-  iterationSql <- paste0(
-    " AND (testIteration = ",
-    query$testIteration,
-    ")"
-  )
-}
+  if (query$testIteration != "*") {
+    iterationSql <- paste0(
+      " AND (testIteration = ",
+      query$testIteration,
+      ")"
+    )
+  }
 
-statusSql <- ""
+  statusSql <- ""
 
-if (query$status == "completed") {
-  statusSql <- " AND s.status IN (2, 3)"
-}
-
-concerto.log(iterationSql, "IterationSql")
+  if (query$status == "completed") {
+    statusSql <- " AND s.status IN (2, 3)"
+  }
 
   titleTransCol <- concerto$globals$easi$lib$getTransCol(
     "EASI_tests",
@@ -1848,14 +1836,14 @@ concerto.log(iterationSql, "IterationSql")
         {{adminSql}}"
 
     sqlTestCount <- "
-    SELECT
-      s.id,
-      '{{testCode}}' AS testCode
-    FROM {{sessionTable}} AS s
-    WHERE s.participant_id = '{{participant_id}}'
-    {{statusSql}}
-    {{iterationSql}}    
-    {{adminSql}}"
+      SELECT
+        s.id,
+        '{{testCode}}' AS testCode
+      FROM {{sessionTable}} AS s
+      WHERE s.participant_id = '{{participant_id}}'
+      {{statusSql}}
+      {{iterationSql}}
+      {{adminSql}}"
     sqlTestCount <- concerto.table.insertParams(sqlTestCount, params)
     sqlTest <- concerto.table.insertParams(sqlTest, params)
     sqlArray <- c(sqlArray, sqlTest)
@@ -1874,11 +1862,9 @@ concerto.log(iterationSql, "IterationSql")
     ORDER BY testIteration ASC, {{orderSql}} {{limitSql}}"
   )
   tryCatch(
-  {
-  concerto.log("going to call session query")
-  collection <- concerto.table.query(sqlCollection, params)
-  concerto.log("done calling session query")
-  },
+    {
+      collection <- concerto.table.query(sqlCollection, params)
+    },
     error = function(e) {
       concerto.log(e, "session query failed")
       stop(e)
@@ -1892,9 +1878,8 @@ concerto.log(iterationSql, "IterationSql")
     "
     ) AS tu"
   )
-    concerto.log("going to call count query")
   totalCount <- concerto.table.query(sqlTotalCount, params)[1, 1]
-    concerto.log("done calling count query")
+
   list(
     collection = collection,
     totalCount = totalCount
@@ -1968,17 +1953,10 @@ addSession <- function(session) {
       id = concerto.table.lastInsertId()
     )
   ))
-concerto.log("addSession: Final SELECT completed")
-concerto.log(paste0(
-  "addSession: session length = ",
-  length(session)
-))
 
-concerto.log("addSession: Returning successfully")
   if (test$autoInvitationEmail == 1) {
     sendSessionEmail(session)
   }
-  concerto.log("returning from addSession")
   session
 }
 
@@ -2013,17 +1991,17 @@ deleteSessions <- function(ids) {
     if (admin$type == 2) {
       sql <- paste0(
         "
-DELETE s FROM {{sessionTable}} AS s
-LEFT JOIN EASI_participants AS p ON p.id=s.participant_id
-WHERE s.id IN ({{ids}}) AND (p.admin_id='{{admin_id}}' OR p.researchGroup='{{admin_researchGroup}}')"
+        DELETE s FROM {{sessionTable}} AS s
+        LEFT JOIN EASI_participants AS p ON p.id=s.participant_id
+        WHERE s.id IN ({{ids}}) AND (p.admin_id='{{admin_id}}' OR p.researchGroup='{{admin_researchGroup}}')"
       )
     }
     if (admin$type == 0) {
       sql <- paste0(
         "
-DELETE s FROM {{sessionTable}} AS s
-LEFT JOIN EASI_participants AS p ON p.id=s.participant_id
-WHERE s.id IN ({{ids}}) AND p.admin_id='{{admin_id}}'"
+        DELETE s FROM {{sessionTable}} AS s
+        LEFT JOIN EASI_participants AS p ON p.id=s.participant_id
+        WHERE s.id IN ({{ids}}) AND p.admin_id='{{admin_id}}'"
       )
     }
     concerto.table.query(sql, params)
@@ -2040,12 +2018,6 @@ fetchScores <- function(query) {
   params <- list(
     id = query$participantId
   )
-
-concerto.log("hi from fetchscores")
-concerto.log(
-  jsonlite::toJSON(query, pretty = TRUE, auto_unbox = TRUE)
-)
-
 
   participantQuery <- paste0("
     SELECT p.id
@@ -2076,56 +2048,50 @@ concerto.log(
     }
     filteredTests <- rbind(filteredTests, test)
 
-    feedbackTable <- paste0(test$code, "_feedback")
-    feedbackTransCol <- concerto$globals$easi$lib$getTransCol(
-      feedbackTable,
-      "feedback",
-      language
-    )
-
     iterationSql <- ""
 
-if (query$testIteration != "*") {
-  iterationSql <- paste0(
-    " AND (testIteration = ",
-    query$testIteration,
-    ")"
-  )
-}
+    if (query$testIteration != "*") {
+      iterationSql <- paste0(
+        " AND (testIteration = ",
+        query$testIteration,
+        ")"
+      )
+    }
     params <- list(
       scoresTable = paste0(test$code, "_scores"),
       sessionsTable = paste0(test$code, "_sessions"),
-      feedbackTable = feedbackTable,
       admin_id = admin$id,
       admin_researchGroup = admin$researchGroup,
       adminType = admin$type,
       participant_id = query$participantId,
       testCode = test$code,
       testTitle = test$title,
+      scorableStimItems = test$scorableStimItems,
       testTitle_trans = test$title_trans,
       hiddenScores = test$hiddenScores,
-      feedbackTransCol = feedbackTransCol,
       iterationSql = iterationSql
     )
 
     sql <- "
       (SELECT
-        score.id,
-        score.name COLLATE utf8_bin AS name,
-        score.value,
-        '{{testCode}}' AS testCode,
-        '{{testTitle}}' AS testTitle,
-        '{{testTitle_trans}}' AS testTitle_trans,
-        score.timeCreated,
-        score.session_id,
-        session.participantMonths,
-        IFNULL(admin.login, 'Unknown') AS admin_login
+      score.id,
+      score.name COLLATE utf8_bin AS name,
+      score.value,
+      '{{testCode}}' AS testCode,
+      '{{testTitle}}' AS testTitle,
+      '{{testTitle_trans}}' AS testTitle_trans,
+      CAST(NULLIF('{{scorableStimItems}}', '') AS UNSIGNED) AS scorableStimItems,
+      score.timeCreated,
+      score.session_id,
+      session.itemsCompleted,
+      session.participantMonths,
+      IFNULL(admin.login, 'Unknown') AS admin_login
       FROM {{scoresTable}} AS score
       LEFT JOIN {{sessionsTable}} AS session ON session.id = score.session_id
       LEFT JOIN EASI_admins AS admin ON session.admin_id = admin.id
-  WHERE score.participant_id = '{{participant_id}}'
-    AND session.status = 2
-    {{iterationSql}}
+      WHERE score.participant_id = '{{participant_id}}'
+      AND session.status = 2
+      {{iterationSql}}
       )
       "
     sql <- concerto.table.insertParams(sql, params)
@@ -2135,16 +2101,18 @@ if (query$testIteration != "*") {
   praxisSql <- "
     (
     SELECT
-      score.id,
-      score.name COLLATE utf8_bin AS name,
-      score.value,
-      'PRAXIS' AS testCode,
+    score.id,
+    score.name COLLATE utf8_bin AS name,
+    score.value,
+    'PRAXIS' AS testCode,
     'Praxis Composite' AS testTitle,
     'Praxis Composite' AS testTitle_trans,
-      score.timeCreated,
-      NULL AS session_id,
-      NULL AS participantMonths,
-      NULL AS admin_login
+    NULL AS scorableStimItems,
+    score.timeCreated,
+    NULL AS session_id,
+    NULL as itemsCompleted,    
+    NULL AS participantMonths,
+    NULL AS admin_login
     FROM PRAXIS_scores AS score
     WHERE participant_id='{{participant_id}}'
     {{iterationSql}}
@@ -2156,28 +2124,28 @@ if (query$testIteration != "*") {
     list(participant_id = query$participantId, iterationSql = iterationSql)
   )
   sqlArray <- c(sqlArray, praxisSql)
-  
+
   iterationSql <- getTestIterationSql(query$testIteration, "score")
-   reactivitySql <- "
+  reactivitySql <- "
     SELECT
-      score.id,
-      score.trait,
-      score.rating,
-      score.testCode,
-      COALESCE(test.title, 'Overall') AS testTitle,
-      score.timeCreated,
-      NULL AS session_id,
-      NULL AS participantMonths,
-      NULL AS admin_login
+    score.id,
+    score.trait,
+    score.rating,
+    score.testCode,
+    COALESCE(test.title, 'Overall') AS testTitle,
+    score.timeCreated,
+    NULL AS session_id,
+    NULL AS participantMonths,
+    NULL AS admin_login
     FROM reactivity_scores AS score
     LEFT JOIN EASI_tests AS test ON test.code=score.testCode
     WHERE participant_id='{{participant_id}}'
-    {{iterationSql}}    
+    {{iterationSql}}
     "
 
   reactivitySql <- concerto.table.insertParams(
-  reactivitySql,
-  list(participant_id = query$participantId, iterationSql = iterationSql)
+    reactivitySql,
+    list(participant_id = query$participantId, iterationSql = iterationSql)
   )
 
   testsSelected <- length(sqlArray) > 0
@@ -2194,7 +2162,6 @@ if (query$testIteration != "*") {
     )
     collection <- concerto.table.query(sqlCollection)
     reactivityScores <- concerto.table.query(reactivitySql)
-
   }
 
   list(
@@ -2227,20 +2194,38 @@ fetchSessionScores <- function(testCode, sessionId) {
     hiddenScores = test$hiddenScores
   )
 
-  sql <- "
-SELECT score.id, name COLLATE utf8_bin AS name, value, '{{testCode}}' AS testCode, '{{testTitle}}' AS testTitle, UNIX_TIMESTAMP(score.timeCreated) AS timestamp,
-session_id, session.participantMonths,
-feedback.feedback
-FROM {{testCode}}_scores AS score
-LEFT JOIN {{testCode}}_sessions AS session ON session.id=score.session_id
-LEFT JOIN EASI_participants AS participant ON session.participant_id=participant.id
-LEFT JOIN {{testCode}}_feedback AS feedback ON name REGEXP feedback.namePattern COLLATE utf8_bin AND
-(feedback.minParticipantMonths IS NULL OR feedback.minParticipantMonths <= session.participantMonths) AND (feedback.maxParticipantMonths IS NULL OR feedback.maxParticipantMonths > session.participantMonths) AND
-(feedback.minRange IS NULL OR feedback.minRange <= value) AND (feedback.maxRange IS NULL OR feedback.maxRange > value)
-WHERE session.id='{{session_id}}' AND
-('{{admin_type}}'=1 OR participant.admin_id='{{admin_id}}' OR ('{{admin_type}}'=2 AND participant.researchGroup='{{admin_researchGroup}}'))
-AND ('{{hiddenScores}}'='' OR !JSON_CONTAINS('{{hiddenScores}}',JSON_QUOTE(name)))
-ORDER BY score.timeCreated ASC
+sql <- "
+    SELECT
+        score.id,
+        score.name COLLATE utf8_bin AS name,
+        score.value,
+        '{{testCode}}' AS testCode,
+        '{{testTitle}}' AS testTitle,
+        UNIX_TIMESTAMP(score.timeCreated) AS timestamp,
+        score.session_id,
+        session.participantMonths
+    FROM {{testCode}}_scores AS score
+    LEFT JOIN {{testCode}}_sessions AS session
+        ON session.id = score.session_id
+    LEFT JOIN EASI_participants AS participant
+        ON session.participant_id = participant.id
+    WHERE session.id = '{{session_id}}'
+        AND (
+            '{{admin_type}}' = '2'
+            OR participant.admin_id = '{{admin_id}}'
+            OR (
+                '{{admin_type}}' = '1'
+                AND participant.researchGroup = '{{admin_researchGroup}}'
+            )
+        )
+        AND (
+            '{{hiddenScores}}' = ''
+            OR !JSON_CONTAINS(
+                '{{hiddenScores}}',
+                JSON_QUOTE(score.name)
+            )
+        )
+    ORDER BY score.timeCreated ASC
 "
 
   collection <- concerto.table.query(sql, params)
@@ -2313,27 +2298,27 @@ fetchSessionResponses <- function(testCode, sessionId) {
   )
 
   sql <- "
-SELECT
-response.*,
-item.auditLabel,
-item.stimulusId,
-IFNULL(item.{{auditLabelTransCol}}, item.auditLabel) auditLabel_trans,
-CASE
-WHEN response.value COLLATE utf8_bin = item.optionValue1 COLLATE utf8_bin THEN IFNULL(item.{{optionLabel1TransCol}}, item.optionLabel1)
-WHEN response.value COLLATE utf8_bin = item.optionValue2 COLLATE utf8_bin THEN IFNULL(item.{{optionLabel2TransCol}}, item.optionLabel2)
-WHEN response.value COLLATE utf8_bin = item.optionValue3 COLLATE utf8_bin THEN IFNULL(item.{{optionLabel3TransCol}}, item.optionLabel3)
-WHEN response.value COLLATE utf8_bin = item.optionValue4 COLLATE utf8_bin THEN IFNULL(item.{{optionLabel4TransCol}}, item.optionLabel4)
-WHEN response.value COLLATE utf8_bin = item.optionValue5 COLLATE utf8_bin THEN IFNULL(item.{{optionLabel5TransCol}}, item.optionLabel5)
-END label_trans
-FROM {{testCode}}_responses AS response
-LEFT JOIN {{testCode}}_sessions AS session ON session.id=response.session_id
-LEFT JOIN EASI_participants AS participant ON session.participant_id=participant.id
-LEFT JOIN {{itemTable}} AS item ON item.id=response.item_id
-WHERE response.session_id='{{session_id}}' AND
-item.excludeFromScoring=0 AND
-('{{admin_type}}'=1 OR participant.admin_id='{{admin_id}}' OR ('{{admin_type}}'=2 AND participant.researchGroup='{{admin_researchGroup}}'))
-ORDER BY response.timeCreated
-"
+    SELECT
+    response.*,
+    item.auditLabel,
+    item.stimulusId,
+    IFNULL(item.{{auditLabelTransCol}}, item.auditLabel) auditLabel_trans,
+    CASE
+    WHEN response.value COLLATE utf8_bin = item.optionValue1 COLLATE utf8_bin THEN IFNULL(item.{{optionLabel1TransCol}}, item.optionLabel1)
+    WHEN response.value COLLATE utf8_bin = item.optionValue2 COLLATE utf8_bin THEN IFNULL(item.{{optionLabel2TransCol}}, item.optionLabel2)
+    WHEN response.value COLLATE utf8_bin = item.optionValue3 COLLATE utf8_bin THEN IFNULL(item.{{optionLabel3TransCol}}, item.optionLabel3)
+    WHEN response.value COLLATE utf8_bin = item.optionValue4 COLLATE utf8_bin THEN IFNULL(item.{{optionLabel4TransCol}}, item.optionLabel4)
+    WHEN response.value COLLATE utf8_bin = item.optionValue5 COLLATE utf8_bin THEN IFNULL(item.{{optionLabel5TransCol}}, item.optionLabel5)
+    END label_trans
+    FROM {{testCode}}_responses AS response
+    LEFT JOIN {{testCode}}_sessions AS session ON session.id=response.session_id
+    LEFT JOIN EASI_participants AS participant ON session.participant_id=participant.id
+    LEFT JOIN {{itemTable}} AS item ON item.id=response.item_id
+    WHERE response.session_id='{{session_id}}' AND
+    item.excludeFromScoring=0 AND
+    ('{{admin_type}}'=1 OR participant.admin_id='{{admin_id}}' OR ('{{admin_type}}'=2 AND participant.researchGroup='{{admin_researchGroup}}'))
+    ORDER BY response.timeCreated
+    "
   collection <- concerto.table.query(sql, params)
 
   list(
@@ -2354,15 +2339,15 @@ fetchDemographics <- function(participantId) {
   )
   demog <- concerto.table.query(
     "
-SELECT
-*,
-IFNULL({{labelTransCol}}, label) label_trans
-FROM EASI_demographics_fields_responses AS response
-LEFT JOIN EASI_demographics_fields AS field ON field.id=response.field_id
-LEFT JOIN EASI_participants AS participant ON response.participant_id=participant.id
-WHERE participant.id='{{p_pid}}' AND
-('{{admin_type}}'=1 OR participant.admin_id='{{admin_id}}' OR ('{{admin_type}}'=2 AND participant.researchGroup='{{admin_researchGroup}}'))
-",
+    SELECT
+    *,
+    IFNULL({{labelTransCol}}, label) label_trans
+    FROM EASI_demographics_fields_responses AS response
+    LEFT JOIN EASI_demographics_fields AS field ON field.id=response.field_id
+    LEFT JOIN EASI_participants AS participant ON response.participant_id=participant.id
+    WHERE participant.id='{{p_pid}}' AND
+    ('{{admin_type}}'=1 OR participant.admin_id='{{admin_id}}' OR ('{{admin_type}}'=2 AND participant.researchGroup='{{admin_researchGroup}}'))
+    ",
     list(
       p_pid = participantId,
       admin_researchGroup = admin$researchGroup,
@@ -2611,22 +2596,22 @@ importParticipant <- function(params) {
 
       concerto.table.query(
         "
-INSERT INTO EASI_participants SET
-dateOfBirth='{{dateOfBirth}}',
-countryOfResidence='{{countryOfResidence}}',
-gender='{{gender}}',
-languageCode='{{languageCode}}',
-diagnoses='{{diagnoses}}',
-diagnosesSelected='{{diagnosesSelected}}',
-initials='{{initials}}',
-email='{{email}}',
-demographicsToken='{{demographicsToken}}',
-assessmentReason='{{assessmentReason}}',
-clinicalAssessmentReferrer='{{clinicalAssessmentReferrer}}',
-researchProjectSelected='{{researchProjectSelected}}',
-valid=1,
-customId='{{customId}}',
-admin_id='{{admin_id}}'",
+        INSERT INTO EASI_participants SET
+        dateOfBirth='{{dateOfBirth}}',
+        countryOfResidence='{{countryOfResidence}}',
+        gender='{{gender}}',
+        languageCode='{{languageCode}}',
+        diagnoses='{{diagnoses}}',
+        diagnosesSelected='{{diagnosesSelected}}',
+        initials='{{initials}}',
+        email='{{email}}',
+        demographicsToken='{{demographicsToken}}',
+        assessmentReason='{{assessmentReason}}',
+        clinicalAssessmentReferrer='{{clinicalAssessmentReferrer}}',
+        researchProjectSelected='{{researchProjectSelected}}',
+        valid=1,
+        customId='{{customId}}',
+        admin_id='{{admin_id}}'",
         csv[i, ]
       )
       csv[i, "id"] <- concerto.table.lastInsertId()
@@ -2698,10 +2683,8 @@ getAdminFromToken <- function(token) {
     list(token = token)
   )
   if (nrow(result) == 0) {
-    concerto.log("dont have an unexpired token!")
     list(admin = NULL, token = NULL, expiryTime = NULL)
   } else {
-    concerto.log("have an unexpired token")
     expiryTime <- Sys.time() + (3 * 3600)
     expiryTimeDb <- format(expiryTime, "%Y-%m-%d %H:%M:%S")
     expiryTimeIso <- format(expiryTime, "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
@@ -2712,22 +2695,22 @@ getAdminFromToken <- function(token) {
     )
     admin <- as.list(concerto.table.query(
       "
-SELECT
-id,
-login,
-type,
-researchGroup,
-email,
-name,
-gender,
-cohort,
-expirationDate,
-profession,
-country,
-usergroup,
-highestDegree,
-languageCode
-FROM EASI_admins WHERE id='{{id}}'",
+      SELECT
+      id,
+      login,
+      type,
+      researchGroup,
+      email,
+      name,
+      gender,
+      cohort,
+      expirationDate,
+      profession,
+      country,
+      usergroup,
+      highestDegree,
+      languageCode
+      FROM EASI_admins WHERE id='{{id}}'",
       list(id = result$admin_id)
     ))
 
@@ -2970,7 +2953,6 @@ getParticipantIdsForSelection <- function(selection, admin, exportExclusionFlag 
 }
 
 createDownload <- function(selection, cols, session) {
-  concerto.log("========== CREATE DOWNLOAD STARTED - NEW TEST ==========")
   admin <- c.get("admin", T)
   if (!is.list(admin)) {
     return(list(
@@ -3072,11 +3054,6 @@ createDownload <- function(selection, cols, session) {
     ))
   }
 
-  concerto.log("session")
-  concerto.log(
-    jsonlite::toJSON(session, pretty = TRUE, auto_unbox = TRUE)
-  )
-
   # Get the scores
   sessionSql <- getSessionSelectionSql(session, "se")
   scores <- data.frame()
@@ -3134,7 +3111,6 @@ createDownload <- function(selection, cols, session) {
       ") t ORDER BY testCode, name"
     )
     scores <- concerto.table.query(scoresSql, params)
-    concerto.log(paste0("***************Rows returned from scores query: ", nrow(scores)))
     if (nrow(scores) == 0) {
       scores <- data.frame()
     }
@@ -3194,7 +3170,6 @@ createDownload <- function(selection, cols, session) {
       ") t ORDER BY testCode, item_id"
     )
     responses <- concerto.table.query(responsesSql, params)
-    concerto.log(paste0("**************Rows returned from responses query: ", nrow(responses)))
   } else {
     responses <- data.frame()
   }

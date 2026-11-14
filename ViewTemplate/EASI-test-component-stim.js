@@ -81,23 +81,19 @@ testRunner.component('stimCard', {
           templateUrl: '/ViewTemplate/EASI-test-discontinue-dialog/html',
           clickOutsideToClose: true,
         });
-        console.log('reason was ', reason);
         $scope.handleDiscontinue(reason);
         // If the user presses discontinue - you need to either be done with section or the test
       } catch (error) {
-        // User clicked Cancel
         console.log('not discontinuing');
       }
     };
 
     this.$onInit = function () {
-      console.log('hi from oninit');
       $scope.discontinueLabel = getdiscontinueLabel($scope.item);
     };
 
     this.$onChanges = function () {
       $scope.stimulus = this.stimulus;
-      console.log('stimulus changed:', $scope.stimulus);
       if ($scope.stimulus.discontinueMessage !== null) {
         $scope.displayDiscontinueMessage = true;
       }
