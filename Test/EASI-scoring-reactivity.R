@@ -69,6 +69,7 @@ getReactivityResponses <- function(testCode, trait, participantId, testIteration
             trait = results$trait[i],
             strong = as.numeric(responseValue$strong),
             mild = as.numeric(responseValue$mild),
+            possible = as.numeric(responseValue$possible),
             discontinued = as.logical(results$discontinued[i]),
             discontinueReason = results$discontinueReason[i],
             administered = TRUE
@@ -130,6 +131,23 @@ getRatingFromCounts <- function(strong, mild, thresholds) {
     return("None")
 }
 
+getHypoRatingFromCounts <- function(possible, thresholds) {
+    concerto.log("hi from getHypoRatingFromCounts")
+    concerto.log(
+      jsonlite::toJSON(thresholds, pretty = TRUE, auto_unbox = TRUE)
+    )
+    isPossible <-
+        (!is.null(thresholds$possibleTotal) &&
+        (possible >= thresholds$possibleTotal))
+
+    if (isPossible) {
+       concerto.log("returning possible")
+       return("Possible")
+    }
+    concerto.log("returning none")
+    return("None")
+}
+
 getReactivityRating <- function(test, responses) {
     if (length(responses) == 0) {
         return(NULL)
@@ -142,7 +160,7 @@ getReactivityRating <- function(test, responses) {
 
     testCode <- firstResponse$testCode
     trait <- firstResponse$trait
-    construct <- firstResponse$construct
+    construct <- test$construct
     if (!firstResponse$administered) {
         return(list(
         participantId = firstResponse$participantId,
@@ -153,14 +171,21 @@ getReactivityRating <- function(test, responses) {
     ))
     } 
     
-    if ((settings$discontinued == 1) && (construct == settings$discontinueReason)) {
-        rating <- "Definite"      
-    } else {
-        strongTotal <- sum(sapply(responses, function(r) r$strong))
-        mildTotal <- sum(sapply(responses, function(r) r$mild))
-        rating <- getRatingFromCounts(strongTotal, mildTotal, test)
-    }
+    if (construct == "Hyperreactivity") {
     
+ if (isTRUE(settings$discontinued == 1) &&
+      isTRUE(construct == settings$discontinueReason)) {
+         rating <- "Definite"      
+      } else {
+         strongTotal <- sum(sapply(responses, function(r) r$strong))
+         mildTotal <- sum(sapply(responses, function(r) r$mild))
+         rating <- getRatingFromCounts(strongTotal, mildTotal, test)
+      }
+      
+    } else {
+        possibleTotal <- sum(sapply(responses, function(r) r$possible))
+        rating <- getHypoRatingFromCounts(possibleTotal, test)
+    }
 
     return(list(
         participantId = firstResponse$participantId,
@@ -231,10 +256,10 @@ reactivityTests <- list(
     list(testCode = "SR", trait = "Gravitational hyperreactivity", construct = "Hyperreactivity", definiteStrong = 1, definiteMild = 3),
     list(testCode = "PC", trait = "Gravitational hyperreactivity", construct = "Hyperreactivity", definiteStrong = 1, definiteMild = 2),
     list(testCode = "SR", trait = "Olfactory hyperreactivity", construct = "Hyperreactivity", definiteStrong = 1, definiteMild = 3),
-    list(testCode = "TPL", trait = "Tactile hyporeactivity", construct = "Hyporeactivity", definiteTotal = 4),
-    list(testCode = "TPS", trait = "Tactile hyporeactivity", construct = "Hyporeactivity", definiteTotal = 4),
-    list(testCode = "TPD", trait = "Tactile hyporeactivity", construct = "Hyporeactivity", definiteTotal = 4),
-    list(testCode = "AL", trait = "Auditory hyporeactivity", construct = "Hyporeactivity", definiteTotal = 4)
+    list(testCode = "TPL", trait = "Tactile hyporeactivity", construct = "Hyporeactivity", possibleTotal = 1),
+    list(testCode = "TPS", trait = "Tactile hyporeactivity", construct = "Hyporeactivity", possibleTotal = 1),
+    list(testCode = "TPD", trait = "Tactile hyporeactivity", construct = "Hyporeactivity", possibleTotal = 1),
+    list(testCode = "AL", trait = "Auditory hyporeactivity", construct = "Hyporeactivity", possibleTotal = 1)
 )
 
 ratings <- list()

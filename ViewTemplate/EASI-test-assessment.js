@@ -33,7 +33,6 @@ testRunner.controllerProvider.register('assessment', function ($scope, transFilt
 
   // you need to know if they are sequential
   $scope.handleChange = async function (changeResult) {
-    console.log('Child returned:', changeResult);
     if (changeResult.action === 'change') {
       if ($scope.test.suggestDiscontinue) {
         const advanceCount = $scope.advanceDiscontinueCount(changeResult.itemValue);
@@ -110,9 +109,6 @@ testRunner.controllerProvider.register('assessment', function ($scope, transFilt
       $scope.discontinuing = false;
     }
 
-    if (emptyItem !== null || hasReactivityItem) {
-      console.log('you are trying to discontinue but there are unaddressed items');
-    }
     // Focus on the first unaddressed item
     let valid = true;
     i = 0;
@@ -125,9 +121,8 @@ testRunner.controllerProvider.register('assessment', function ($scope, transFilt
       }
       i++;
     }
-
-    // If you get here, there are no invalid items - focus on submit
-    // $scope.submitView('next');
+    // everything is valid - focus on the submit button
+    $scope.focusTest($scope.items.length);
   };
 
   $scope.focusTest = function (nextIndex) {
@@ -288,11 +283,27 @@ testRunner.controllerProvider.register('assessment', function ($scope, transFilt
     group = { ...newGroup };
   };
 
+// uses stimulusId to get the displayed stimId, if this is an age adjusted test, 
+// ensures that numbers are sequential. If this is a praxis test, make stimIds
+// 1B, 2B, 1F, 2F, etc
+
+  $scope.getStimLabel = function(stimulusOrder, trait, type) {
+    if ((($scope.test.code !== 'SR') && ($scope.test.code !== 'PC')) && 
+      (type === 'reactivity')) {
+        return '';
+      }
+    if ($scope.test.compositeGroup !== 'PRAXIS') {
+      return String(stimulusOrder) + '.';
+    } else {
+      return (String(stimulusOrder) + trait[0] + '.');
+    }
+  }
   this.$onInit = function () {
     $scope.hasGroups = $scope.test.hasGroups;
     $scope.allowIncomplete = $scope.test.allowIncomplete;
-
+    let stimulusOrder = 1;
     let groupIndex = 0;
+    let lastTrait = null;
     const groups = $scope.items.reduce((acc, curr) => {
       let matchingGroup = acc.find((group) => group.groupId === curr.groupId);
       curr.suggestDiscontinue = false;
@@ -301,7 +312,7 @@ testRunner.controllerProvider.register('assessment', function ($scope, transFilt
         matchingGroup = {
           groupId: curr.groupId,
           groupLabel: curr.groupLabel,
-          groupCanSkip: true,
+          groupCanSkip: $scope.test.allowIncomplete,
           groupSkipped: false,
           groupSkipReason: null,
           stimuli: [],
@@ -317,8 +328,15 @@ testRunner.controllerProvider.register('assessment', function ($scope, transFilt
       );
 
       if (!matchingStimulus) {
+       if ($scope.test.compositeGroup === 'PRAXIS') {
+          if (lastTrait !== curr.trait){
+            stimulusOrder = 1;
+            lastTrait = curr.trait;
+            }
+       }
         matchingStimulus = {
           stimulusId: curr.stimulusId,
+          stimulusLabel: $scope.getStimLabel(stimulusOrder, curr.trait, curr.type),
           stimulousStemTrans: curr.stem_trans,
           stimulusCanSkip: curr.skippable === 1,
           canDiscontinue: $scope.test.canDiscontinue,
@@ -327,9 +345,9 @@ testRunner.controllerProvider.register('assessment', function ($scope, transFilt
           discontinueMessage: null,
           items: [],
         };
-
         matchingGroup.stimuli.push(matchingStimulus);
-      }
+          stimulusOrder++;
+        }
 
       matchingStimulus.items.push(curr);
 

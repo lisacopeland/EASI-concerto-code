@@ -1,44 +1,53 @@
 <src>
+  <div ng-switch="inputType">
+    <div ng-switch-when="HyperReactivity" tabindex="0" layout="column" layout-align="center stretch"
+      class="item-reactivity" md-colors="{borderColor:'default-primary'}">
+      <div class="item-reactivity-question">
+        {{questionLabel}}
+      </div>
 
-  <div ng-if="!isSrItem" tabindex="0" layout="column" layout-align="center stretch" class="item-reactivity"
-    md-colors="{borderColor:'default-primary'}">
-    <div class="item-reactivity-question">
-      {{questionLabel}}
-    </div>
-
-    <div ng-form="reactivityForm" layout="row" layout-align="start center" class="item-reactivity-inputs-container">
-      <md-input-container>
-        <label>{{placeholderLeft|trans}}</label>
-        <input ng-model="reactivity.left" type="number" name="left" ng-min="settings.min" ng-max="settings.max"
-          ng-step="settings.step" ng-model-options="{ updateOn: 'default' }" ng-focus="onFocus()" ng-blur="onBlur()"
-          class="md-primary" ng-required="item.required == 1 && !item.skippable" ng-change="validateTotal()"
-          ng-disabled="item.skipped">
-        <div ng-messages="reactivityForm.left.$error" ng-if="reactivityForm.left.$touched ||
-            reactivityForm.left.$touched" multiple>
-          <div ng-message="min">{{ 'test_min_value'|trans:{min: settings.min} }}</div>
-          <div ng-message="max">{{ 'test_max_value'|trans:{max: settings.max} }}</div>
+      <div ng-form="forms.hyperreactivityForm" layout="row" layout-align="start center"
+        class="item-reactivity-inputs-container">
+        <md-input-container>
+          <label>{{placeholderLeft|trans}}</label>
+          <input ng-model="reactivity.left" type="number" name="left" ng-min="settings.min" ng-max="settings.max"
+            ng-step="settings.step" ng-model-options="{ updateOn: 'default' }" ng-focus="onFocus()" ng-blur="onBlur()"
+            class="md-primary" ng-required="item.required == 1 && !item.skippable"
+            ng-change="validateHyperreactivityTotal()" ng-disabled="item.skipped">
+          <div ng-messages="hyperreactivityForm.left.$error" ng-if="hyperreactivityForm.left.$touched ||
+            hyperreactivityForm.left.$touched" multiple>
+            <div ng-message="min">{{ 'test_min_value'|trans:{min: settings.min} }}</div>
+            <div ng-message="max">{{ 'test_max_value'|trans:{max: settings.max} }}</div>
+          </div>
+        </md-input-container>
+        <md-input-container>
+          <label>{{placeholderRight|trans}}</label>
+          <input ng-model="reactivity.right" type="number" name="right" ng-min="settings.min" ng-max="settings.max"
+            ng-step="settings.step" ng-model-options="{ updateOn: 'default' }" ng-focus="onFocus()" ng-blur="onBlur()"
+            class="md-primary" ng-required="item.required == 1 && !item.skippable"
+            ng-change="validateHyperreactivityTotal()" ng-disabled="item.skipped">
+          <div ng-messages="hyperreactivityForm.right.$error" ng-if="hyperreactivityForm.right.$touched ||
+            hyperreactivityForm.right.$touched" multiple>
+            <div ng-message="min">{{ 'test_min_value'|trans:{min: settings.min} }}</div>
+            <div ng-message="max">{{ 'test_max_value'|trans:{max: settings.max} }}</div>
+          </div>
+        </md-input-container>
+      </div>
+      <div ng-messages="forms.hyperreactivityForm.right.$error" multiple>
+        <div ng-message="totalExceeded">
+          Total cannot exceed {{itemCount}}.
         </div>
-      </md-input-container>
-      <md-input-container>
-        <label>{{placeholderRight|trans}}</label>
-        <input ng-model="reactivity.right" type="number" name="right" ng-min="settings.min" ng-max="settings.max"
-          ng-step="settings.step" ng-model-options="{ updateOn: 'default' }" ng-focus="onFocus()" ng-blur="onBlur()"
-          class="md-primary" ng-required="item.required == 1 && !item.skippable" ng-change="validateTotal()"
-          ng-disabled="item.skipped">
-        <div ng-messages="reactivityForm.right.$error" ng-if="reactivityForm.right.$touched ||
-            reactivityForm.right.$touched" multiple>
-          <div ng-message="min">{{ 'test_min_value'|trans:{min: settings.min} }}</div>
-          <div ng-message="max">{{ 'test_max_value'|trans:{max: settings.max} }}</div>
-        </div>
-      </md-input-container>
-    </div>
-    <div ng-messages="reactivityForm.right.$error" ng-if="reactivityForm.right.$touched ||
-            reactivityForm.left.$touched" multiple>
-      <div ng-message="totalExceeded">
-        Total cannot exceed {{itemCount}}.
       </div>
     </div>
-  </div>
-  <item-options ng-if="isSrItem" tabindex="0" item="srItem" on-change="handleSrItemChange(changeResult)"></item-options>
 
-</src> 
+    <div ng-switch-when="HypoReactivity">
+      <item-open tabindex="0" item="hypoItem" on-change="handleHypoItemChange(changeResult)"></item-open>
+    </div>
+    <div ng-switch-when="Sensory reactivity">
+      <item-options tabindex="0" item="srItem" on-change="handleSrItemChange(changeResult)"></item-options>
+    </div>
+    <div ng-switch-default>
+      <p> no input type</p>
+    </div>
+  </div>
+</src>

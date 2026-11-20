@@ -8,59 +8,54 @@ testRunner.component('itemReactivity', {
     $scope.language = testRunner.R.language;
     $scope.test = testRunner.R.test;
     $scope.items = testRunner.R.items;
+    $scope.forms = {};    
     $scope.focused = false;
     $scope.settings = {};
-    $scope.defaultSkipLabel = transFilter('skip');
-    $scope.skipLabel = null;
     $scope.placeholderLeft = null;
     $scope.placeholderRight = null;
-$scope.reactivity = {
-    left: undefined,
-    right: undefined
-};
+    $scope.inputType = 'HyperReactivity'; // can be 'HyperReactivity', ''HypoReactivity', 'Sensory Reactivity'
+    $scope.reactivity = {
+      left: undefined,
+      right: undefined,
+    };
 
-    $scope.itemCount = 0;
-    $scope.isSrItem = false;
+    $scope.itemCount = 0; // TODO: Should this be the number of items or the number of stimItems?
     $scope.srItem = undefined;
+    $scope.hypoItem = undefined;
     $scope.questionLabel = '';
-    $scope.defaultQuestionLabel = 'test_reactivity_input_label';
+    $scope.defaultHyperQuestionLabel = 'test_reactivity_hyper_label';
+    $scope.defaultHypoQuestionLabel = 'test_reactivity_hypo_label';    
 
     let isValid = function () {
       const value = $scope.item?.value;
       if (value === undefined || value === null) {
-        console.log('reactivity item is empty');
         return false;
       }
-      const { strong, mild } = value;
-      if (!Number.isFinite(strong) || !Number.isFinite(mild)) {
-        console.log('reactivity value is invalid');
-        return false;
-      }
-      if (!$scope.isSrItem) {
+      if ($scope.inputType === 'HyperReactivity') {
+        const { strong, mild } = value;
+        if (!Number.isFinite(strong) || !Number.isFinite(mild)) {
+          return false;
+        }
         const reactionTotal = strong + mild;
-        const inBounds = strong >= 0 && mild >= 0 && reactionTotal <= $scope.itemCount;
-        console.log('this is not an SrItem, inbounds is ', inBounds);
         return strong >= 0 && mild >= 0 && reactionTotal <= $scope.itemCount;
+      }
+      if ($scope.inputType === 'HypoReactivity') {
+        const { possible } = value;
+        if (!Number.isFinite(possible)) {
+          return false;
+        }
+        return possible >= 0 && possible <= $scope.itemCount;
       } else {
-        console.log('this is an SrItem, returning true');
         return true;
       }
     };
 
     let getQuestionLabel = function () {
       if ($scope.item.question === '') {
-        return transFilter($scope.defaultQuestionLabel);
+        return ($scope.inputType === 'HyperReactivity') ? transFilter($scope.defaultHyperQuestionLabel) : transFilter($scope.defaultHypoQuestionLabel);
       } else {
         return transFilter($scope.item.question);
       }
-    };
-
-    let getSkipLabel = function (item) {
-      return $scope.settings['skipLabel_' + $scope.language]
-        ? $scope.settings['skipLabel_' + $scope.language]
-        : $scope.settings.skipLabel
-          ? $scope.settings.skipLabel
-          : $scope.defaultSkipLabel;
     };
 
     let getPlaceholderLeft = function (item) {
@@ -81,40 +76,49 @@ $scope.reactivity = {
       // if itemValue = 1 value is { strong: 0, mild: 1}
       // if itemValue = 0 value is { strong: 0, mild: 0}
       switch (changeResult.itemValue) {
-        case "2":
+        case '2':
           $scope.item.value = { strong: 1, mild: 0 };
           break;
-        case "1":
+        case '1':
           $scope.item.value = { strong: 0, mild: 1 };
           break;
-        case "0":
+        case '0':
           $scope.item.value = { strong: 0, mild: 0 };
           break;
       }
-    };	
-	
+    };
+
+    $scope.handleHypoItemChange = async function (changeResult) {
+      $scope.item.value = { possible: changeResult.itemValue };
+    };
+
     this.$onInit = function () {
       $scope.itemCount = $scope.items.length;
       if ($scope.item === undefined) {
         $scope.item = this.item;
       }
+      $scope.settings['max'] = $scope.itemCount;
+      $scope.settings['min'] = 0;
+      $scope.settings['step'] = 1;
+      $scope.item.isValid = isValid;
+      $scope.questionLabel = getQuestionLabel();
+      let itemValue = undefined;
+      $scope.inputType =
+        $scope.item.trait === 'Tactile hyperreactivity' ? 'HyperReactivity' : 'HypoReactivity';
       if ($scope.test.code === 'SR' || $scope.test.code === 'PC') {
         // make a fake options item
-        $scope.isSrItem = true;
+        $scope.inputType = 'Sensory reactivity';
         if ($scope.item.value !== undefined) {
           const jsonValue = JSON.parse($scope.item.value);
           const { strong, mild } = jsonValue;
-          if (strong === "1") {
-            itemValue = "2"
-          } else if (mild === "1") {
-            itemValue = "1"
+          if (strong === '1') {
+            itemValue = '2';
+          } else if (mild === '1') {
+            itemValue = '1';
           } else {
-            itemValue = "0"
-          } 
-        } else {
-          itemValue = undefined;
+            itemValue = '0';
+          }
         }
- 	       
         $scope.srItem = {
           id: $scope.item.id,
           enabled: $scope.item.enabled,
@@ -133,54 +137,73 @@ $scope.reactivity = {
           optionLabel1_trans: transFilter('Strong'),
           optionLabel2_trans: transFilter('Mild'),
           optionLabel3_trans: transFilter('None'),
+          skipReason: '',
+          required: true,
+          suggestDiscontinue: false,
+          canDiscontinue: 0,
+        };
+      } else if ($scope.inputType === 'HyperReactivity') {
+        try {
+          const values = JSON.parse($scope.item.value);
+
+          $scope.reactivity.left = parseFloat(values.strong);
+          $scope.reactivity.right = parseFloat(values.mild);
+
+          $scope.item.value = {
+            strong: $scope.reactivity.left,
+            mild: $scope.reactivity.right,
+          };
+        } catch (ex) {
+          $scope.item.value = undefined;
+        }
+
+        $scope.placeholderLeft = getPlaceholderLeft($scope.item);
+        $scope.placeholderRight = getPlaceholderRight($scope.item);
+      } else if ($scope.inputType === 'HypoReactivity') {
+        try {
+          const value = JSON.parse($scope.item.value);
+
+          const { possible } = value;
+          itemValue = parseFloat(possible);
+          $scope.item.value = {
+            possible: itemValue
+            };
+        } catch (ex) {
+          $scope.item.value = undefined;
+        }
+        $scope.settings.inputType = 'number';
+        $scope.settings.placeholder = transFilter('test_reactivity_hypo_placeholder');
+        $scope.hypoItem = {
+          id: $scope.item.id,
+          enabled: $scope.item.enabled,
+          type: 'open',
+          trait: $scope.item.trait,
+          question: getQuestionLabel(),
+          question_trans: getQuestionLabel(),
+          extraSettings: JSON.stringify($scope.settings),
+          value: itemValue,
           skipped: 0,
           skipReason: '',
           required: true,
           suggestDiscontinue: false,
           canDiscontinue: 0,
         };
+      } else {
+        console.log('I dont know what inputtype this is ');
       }
-
-      $scope.settings['max'] = $scope.itemCount;
-      $scope.settings['min'] = 0;
-      $scope.settings['step'] = 1;
-try {
-    const values = JSON.parse($scope.item.value);
-
-    $scope.reactivity.left = parseFloat(values.strong);
-    $scope.reactivity.right = parseFloat(values.mild);
-
-    $scope.item.value = {
-        strong: $scope.reactivity.left,
-        mild: $scope.reactivity.right
-    };
-} catch (ex) {
-    $scope.item.value = undefined;
-}
-
-      $scope.item.isValid = isValid;
-      $scope.questionLabel = getQuestionLabel();
-      $scope.skipLabel = getSkipLabel($scope.item);
-      $scope.placeholderLeft = getPlaceholderLeft($scope.item);
-      $scope.placeholderRight = getPlaceholderRight($scope.item);
     };
 
     $scope.onFocus = function () {
-      $scope.focused = true; 
+      $scope.focused = true;
     };
 
     $scope.onBlur = function () {
       $scope.focused = false;
     };
 
-    $scope.validateTotal = function () {
-      console.log('validateTotal', {
-        left: $scope.reactivity.left,
-        right: $scope.reactivity.right,
-        itemCount: $scope.itemCount,
-        leftType: typeof $scope.reactivity.left,
-        rightType: typeof $scope.reactivity.right,
-      });
+    $scope.validateHyperreactivityTotal = function () {
+      const form = $scope.forms.hyperreactivityForm;
+
       if (!Number.isFinite($scope.reactivity.left) || !Number.isFinite($scope.reactivity.right)) {
         return;
       }
@@ -188,18 +211,10 @@ try {
       const valid = total <= $scope.itemCount;
 
       if (valid === false) {
-        $scope.reactivityForm.right.$setValidity('totalExceeded', valid);
-        $scope.reactivityForm.left.$setValidity('totalExceeded', valid);
+        form.right.$setValidity('totalExceeded', valid);
+        form.left.$setValidity('totalExceeded', valid);
       } else {
         $scope.item.value = { strong: $scope.reactivity.left, mild: $scope.reactivity.right };
-      }
-    };
-
-    $scope.onSkipChanged = function () {
-      if ($scope.item.skipped) {
-        $scope.item.value = null;
-        $scope.reactivity.left = null;
-        $scope.reactivity.right = null;
       }
     };
   },

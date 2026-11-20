@@ -118,7 +118,6 @@ testRunner.component('participantDetailAudit', {
         })
         .then((response) => {
           $scope.responses = response.collection;
-          console.log($scope.responses);
           $scope.$apply();
         });
     };

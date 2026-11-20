@@ -10,6 +10,7 @@ testRunner.component('itemOptions', {
     $scope.options = [];
     $scope.focused = false;
     $scope.settings = {};
+    $scope.disabled = false;
 
     const ctrl = this;
 
@@ -38,7 +39,7 @@ testRunner.component('itemOptions', {
       $scope.item = this.item;
       if (this.item.extraSettings) $scope.settings = JSON.parse(this.item.extraSettings);
       setOptions(this.item);
-
+      $scope.isDisabled = (($scope.item.disabled !== undefined) && ($scope.item.disabled === true)) ? "true" : "false";
       $scope.item.isValid = isValid;
     };
 
