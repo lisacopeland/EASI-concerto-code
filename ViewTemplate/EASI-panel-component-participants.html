@@ -10,7 +10,7 @@
 
 	<md-content class="layout-padding">
 		<div layout="row" layout-align="space-between center" class="md-dense">
-    		<!-- the clear filters and archive filter control -->
+			<!-- the clear filters and archive filter control -->
 			<div layout="row" layout-align="start center" layout-wrap style="gap: 0.5em;">
 				<!-- clear all filters excepts archived-->
 				<md-button class="md-raised" ng-click="clearFilters()">
@@ -41,12 +41,13 @@
 			</div>
 		</div>
 		<!-- the search bar -->
-    	<div layout="row" layout-align="space-between center" class="md-dense searchbar-row">
-    	<md-input-container class="searchbar-container">
-			<input ng-model="query.searchString" name="search" placeholder="{{'search'|trans}}" aria-label="Search" type="text"><md-icon>search</md-icon>
-		</md-input-container>
+		<div layout="row" layout-align="space-between center" class="md-dense searchbar-row">
+			<md-input-container class="searchbar-container">
+				<input ng-model="query.searchString" name="search" placeholder="{{'search'|trans}}" aria-label="Search"
+					type="text"><md-icon>search</md-icon>
+			</md-input-container>
 		</div>
-		
+
 		<!-- the collapsible filter panel -->
 		<div class="filter-panel">
 			<!-- filter panel header with caret to toggle  -->
@@ -281,11 +282,11 @@
 		<div ng-if="participantsCollection.length > 0">
 			<div>
 				<md-button ng-click="selectAllMatchingParticipants()">
-					Select all [[participantsTotalCount]]
+					{{ 'panel_clients_selectall_label' | trans: {count: participantsTotalCount } }}
 				</md-button>
 
 				<md-button ng-click="clearParticipantSelection()">
-					Clear All
+					{{'panel_clients_clearall_label'|trans }}
 				</md-button>
 			</div>
 			<md-table-container>

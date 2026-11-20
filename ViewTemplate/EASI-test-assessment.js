@@ -34,6 +34,9 @@ testRunner.controllerProvider.register('assessment', function ($scope, transFilt
   // you need to know if they are sequential
   $scope.handleChange = async function (changeResult) {
     if (changeResult.action === 'change') {
+      if ($scope.test.code === 'PRI') {
+        $scope.handleItemDependency(changeResult.itemId);
+      }
       if ($scope.test.suggestDiscontinue) {
         const advanceCount = $scope.advanceDiscontinueCount(changeResult.itemValue);
         if (advanceCount) {
@@ -61,6 +64,31 @@ testRunner.controllerProvider.register('assessment', function ($scope, transFilt
     }
   };
 
+  // This functionality is specific to one test - it should be expanded to include
+  // more granular item change actions
+  $scope.handleItemDependency = function (itemId) {
+    const item = $scope.items.find((x) => x.id === itemId);
+    if (!item || !item.extraSettings?.zeroDisablesRemaining) {
+      return;
+    }
+
+    const group = $scope.groups.find((g) => g.groupId === item.groupId);
+
+    const stimulus = group?.stimuli.find((s) => s.stimulusId === item.stimulusId);
+
+    if (!stimulus) return;
+    const disable = Number(item.value) === 0;
+    const itemIndex = stimulus.items.findIndex((x) => x.id === item.id);
+    stimulus.items.slice(itemIndex + 1).forEach((target) => {
+      target.dependencyDisabled = disable;
+      if (disable) {
+        target.value = target.type === 'options' ? '0' : 0;
+      } else {
+        target.value = undefined;
+      }
+    });
+  };
+
   $scope.advanceDiscontinueCount = function (itemValue) {
     if ($scope.test.code !== 'BAL') {
       if (Number(itemValue) === 0) {
@@ -83,25 +111,12 @@ testRunner.controllerProvider.register('assessment', function ($scope, transFilt
     $scope.discontinuing = true;
     $scope.resolution = 'discontinued';
     const itemIndex = $scope.items.findIndex((x) => x.id === itemId);
-    const reactivityItem = $scope.items.find((x) => x.type === 'reactivity');
-    const hasReactivityItem = $scope.test.code !== 'SR' && reactivityItem !== undefined;
     const currentSection = $scope.items[itemIndex].groupId;
     const lastSection = $scope.items[$scope.items.length - 1].groupId;
 
     $scope.itemDiscontinuedOn = $scope.items[itemIndex].stimulusId;
-    // Find out if there are any prior unaddressed items
-    let i = 0;
-    let emptyItem = null;
-    // Figure out if a prior item has not been addressed
-    while (i < itemIndex && emptyItem === null) {
-      if ($scope.items[i].value === undefined && !$scope.items[i].skipped) {
-        emptyItem = $scope.items[i];
-      }
-      i++;
-    }
-
     // Fill in 0s until the bottom of the test or the bottom of the current group
-    let nextIndex = $scope.fillInZeros(itemId);
+    $scope.fillInZeros(itemId);
     $scope.$applyAsync();
 
     // They are just discontinuing a group
@@ -150,7 +165,7 @@ testRunner.controllerProvider.register('assessment', function ($scope, transFilt
     if (item === undefined) {
       console.log('cant find item!');
     }
-    let thisGroup = $scope.groups.find((group) => group.groupId === item.groupId); 
+    let thisGroup = $scope.groups.find((group) => group.groupId === item.groupId);
     let stimulus = thisGroup.stimuli.find((stim) => stim.stimulusId === item.stimulusId);
     while (stimulus !== undefined) {
       if (stimulus.stimulusCanSkip) {
@@ -171,7 +186,6 @@ testRunner.controllerProvider.register('assessment', function ($scope, transFilt
       }
       stimulus = thisGroup.stimuli.find((stim) => stim.stimulusId > stimulus.stimulusId);
     }
-
   };
 
   $scope.getItemResponses = function () {
@@ -180,8 +194,8 @@ testRunner.controllerProvider.register('assessment', function ($scope, transFilt
       const group = $scope.groups[i];
       for (let x = 0; x < group.stimuli.length; x++) {
         const stimulus = group.stimuli[x];
-        if ((!stimulus.stimulusSkipped) || stimulus.stimulusSkipReason.includes('exceeded')) {
-             $scope.itemsCompleted++;
+        if (!stimulus.stimulusSkipped || stimulus.stimulusSkipReason.includes('exceeded')) {
+          $scope.itemsCompleted++;
         }
         for (let y = 0; y < stimulus.items.length; y++) {
           let item = stimulus.items[y];
@@ -239,7 +253,7 @@ testRunner.controllerProvider.register('assessment', function ($scope, transFilt
       discontinued: $scope.discontinuing,
       discontinueReason: $scope.discontinueReason,
       itemDiscontinuedOn: $scope.itemDiscontinuedOn,
-      itemsCompleted: $scope.itemsCompleted
+      itemsCompleted: $scope.itemsCompleted,
     };
   };
 
@@ -255,18 +269,18 @@ testRunner.controllerProvider.register('assessment', function ($scope, transFilt
     group.groupSkipped = !group.groupSkipped;
     group.groupSkipReason = null;
     group.stimuli.forEach((x) => {
-        $scope.skipStimulus(x);
-      });
+      $scope.skipStimulus(x);
+    });
   };
 
   $scope.skipStimulus = function (stimulus) {
-      stimulus.stimulusSkipped = !stimulus.stimulusSkipped;
-      for (let y = 0; y < stimulus.items.length; y++) {
-        let item = stimulus.items[y];
-        item.skipped = stimulus.stimulusSkipped;
-        item.value = null;
-        item.skipReason = null;
-      }
+    stimulus.stimulusSkipped = !stimulus.stimulusSkipped;
+    for (let y = 0; y < stimulus.items.length; y++) {
+      let item = stimulus.items[y];
+      item.skipped = stimulus.stimulusSkipped;
+      item.value = null;
+      item.skipReason = null;
+    }
   };
 
   $scope.skipReasonChanged = function (group) {
@@ -283,27 +297,28 @@ testRunner.controllerProvider.register('assessment', function ($scope, transFilt
     group = { ...newGroup };
   };
 
-// uses stimulusId to get the displayed stimId, if this is an age adjusted test, 
-// ensures that numbers are sequential. If this is a praxis test, make stimIds
-// 1B, 2B, 1F, 2F, etc
+  // uses stimulusId to get the displayed stimId, if this is an age adjusted test,
+  // ensures that numbers are sequential. If this is a praxis test, make stimIds
+  // 1B, 2B, 1F, 2F, etc
 
-  $scope.getStimLabel = function(stimulusOrder, trait, type) {
-    if ((($scope.test.code !== 'SR') && ($scope.test.code !== 'PC')) && 
-      (type === 'reactivity')) {
-        return '';
-      }
+  $scope.getStimLabel = function (stimulusOrder, trait, type) {
+    if ($scope.test.code !== 'SR' && $scope.test.code !== 'PC' && type === 'reactivity') {
+      return '';
+    }
     if ($scope.test.compositeGroup !== 'PRAXIS') {
       return String(stimulusOrder) + '.';
     } else {
-      return (String(stimulusOrder) + trait[0] + '.');
+      return String(stimulusOrder) + trait[0] + '.';
     }
-  }
+  };
+
   this.$onInit = function () {
     $scope.hasGroups = $scope.test.hasGroups;
     $scope.allowIncomplete = $scope.test.allowIncomplete;
     let stimulusOrder = 1;
     let groupIndex = 0;
     let lastTrait = null;
+    let zeroDisablesRemaining = false;
     const groups = $scope.items.reduce((acc, curr) => {
       let matchingGroup = acc.find((group) => group.groupId === curr.groupId);
       curr.suggestDiscontinue = false;
@@ -328,12 +343,13 @@ testRunner.controllerProvider.register('assessment', function ($scope, transFilt
       );
 
       if (!matchingStimulus) {
-       if ($scope.test.compositeGroup === 'PRAXIS') {
-          if (lastTrait !== curr.trait){
+        zeroDisablesRemaining = false;
+        if ($scope.test.compositeGroup === 'PRAXIS') {
+          if (lastTrait !== curr.trait) {
             stimulusOrder = 1;
             lastTrait = curr.trait;
-            }
-       }
+          }
+        }
         matchingStimulus = {
           stimulusId: curr.stimulusId,
           stimulusLabel: $scope.getStimLabel(stimulusOrder, curr.trait, curr.type),
@@ -346,10 +362,19 @@ testRunner.controllerProvider.register('assessment', function ($scope, transFilt
           items: [],
         };
         matchingGroup.stimuli.push(matchingStimulus);
-          stimulusOrder++;
+        stimulusOrder++;
+      } else {
+        if (zeroDisablesRemaining) {
+          curr.disabled = true;
         }
-
+      }
+      // if curr has in extraSettings - "zeroDisablesRemaining"
       matchingStimulus.items.push(curr);
+      if (curr.extraSettings?.zeroDisablesRemaining) {
+        if (curr?.value === 0) {
+          zeroDisablesRemaining = true;
+        }
+      }
 
       return acc;
     }, []);
