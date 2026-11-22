@@ -68,7 +68,11 @@ testRunner.controllerProvider.register('assessment', function ($scope, transFilt
   // more granular item change actions
   $scope.handleItemDependency = function (itemId) {
     const item = $scope.items.find((x) => x.id === itemId);
-    if (!item || !item.extraSettings?.zeroDisablesRemaining) {
+    if (!item || item.extraSettings === undefined) {
+      return
+    }
+    const extraSettings = JSON.parse(item.extraSettings);
+    if (!extraSettings?.zeroDisablesRemaining) {
       return;
     }
 
@@ -80,9 +84,10 @@ testRunner.controllerProvider.register('assessment', function ($scope, transFilt
     const disable = Number(item.value) === 0;
     const itemIndex = stimulus.items.findIndex((x) => x.id === item.id);
     stimulus.items.slice(itemIndex + 1).forEach((target) => {
-      target.dependencyDisabled = disable;
+
       if (disable) {
         target.value = target.type === 'options' ? '0' : 0;
+        target.dependencyDisabled = disable;
       } else {
         target.value = undefined;
       }
@@ -365,7 +370,7 @@ testRunner.controllerProvider.register('assessment', function ($scope, transFilt
         stimulusOrder++;
       } else {
         if (zeroDisablesRemaining) {
-          curr.disabled = true;
+          curr.dependencyDisabled = true;
         }
       }
       // if curr has in extraSettings - "zeroDisablesRemaining"

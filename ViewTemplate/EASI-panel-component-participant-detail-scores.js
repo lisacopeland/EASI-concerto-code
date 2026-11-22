@@ -21,13 +21,6 @@ const defaultColors = [
   '#651067',
 ];
 
-const scoreOrder = {
-  'Z Score': 0,
-  'Percentile': 1,
-  'Raw Score': 2,
-  'Measure': 3
-};
-
 testRunner.component('participantDetailScores', {
   templateUrl: '/ViewTemplate/EASI-panel-component-participant-detail-scores/html',
   bindings: {
@@ -37,6 +30,7 @@ testRunner.component('participantDetailScores', {
     $scope.participant = null;
 
     $scope.scoresCollection = [];
+    $scope.scoreObjects = [];
     $scope.reactivityCollection = [];
     $scope.ratingTable = [];
     $scope.scoresDataSets = [];
@@ -231,10 +225,11 @@ testRunner.component('participantDetailScores', {
         let data = [];
         data = $scope.scoresCollection
           .filter(
-            (score) => score.testCode === summaryScore.testCode && score.name.toLowerCase() === summaryScore.name.toLowerCase(),
+            (score) =>
+              score.testCode === summaryScore.testCode &&
+              score.name.toLowerCase() === summaryScore.name.toLowerCase(),
           )
           .map((score) => {
-            
             if (score.name.toLowerCase().indexOf('z score') != -1)
               score.value = Math.max(-3, Math.min(score.value, 3));
             score.label = summaryScore.label;
@@ -321,37 +316,16 @@ testRunner.component('participantDetailScores', {
     $scope.getTestScores = function (testCode) {
       return $scope.scoresCollection.filter((e) => e.testCode === testCode);
     };
-    
-    // Used in the template to display the message about completion
-    
-    $scope.getFirstTestScore = function (testCode) {
-      return $scope.scoresCollection.find((score) => score.testCode === testCode);
-    };
-    
-    $scope.isAtLeastHalfCompleted = function (testCode) {
-    const score = $scope.getFirstTestScore(testCode);
-    if (score.itemsCompleted == null || score.scorableStimItems == null) {
-        return true;
-    }
 
-    const completed = Number(score.itemsCompleted);
-    const total = Number(score.scorableStimItems);
-
-    if (!Number.isFinite(completed) || !Number.isFinite(total) || total <= 0) {
-        return false;
-    }
-
-    return completed >= Math.ceil(total / 2);
-};
-    
-    
     $scope.fetchScores = function () {
       $scope.ongoingFetchesNum++;
       scores.fetch($scope.query).then((response) => {
-        $scope.scoresCollection = $scope.sortScores(response.collection);
+        $scope.allTests = response.tests;      
+        $scope.scoresCollection = response.collection;
+        $scope.scoreObjects = scores.buildScoresObjectArray(response.collection, response.tests);
         $scope.reactivityCollection = response.reactivityCollection;
         $scope.makeRatingTable();
-        $scope.allTests = response.tests;
+
         // Test selections are the switches
         if ($scope.testSelections.length === 0) {
           $scope.testSelections = response.tests;
@@ -365,35 +339,6 @@ testRunner.component('participantDetailScores', {
         $scope.ongoingFetchesNum--;
       });
     };
-
-    $scope.sortScores= function(scores) {
-    scores.forEach(score => {
-      score.name = score.name.replace(
-      /\b(z score|percentile|raw score|measure)\b/gi,
-      match => match.replace(/\b\w/g, char => char.toUpperCase())
-    );
-    });
-       const testOrder = [...new Set(scores.map(s => s.testCode))];
-
-       const getScoreOrder = (name) => {
-       const scoreType = Object.keys(scoreOrder)
-         .find(type => name.endsWith(type));
-
-       return scoreOrder[scoreType] ?? 99;
-       };
-
-       scores.sort((a, b) => {
-       const testCompare =
-         testOrder.indexOf(a.testCode) - testOrder.indexOf(b.testCode);
-
-       if (testCompare !== 0) {
-         return testCompare;
-       }
-
-       return getScoreOrder(a.name) - getScoreOrder(b.name);
-      });
-      return scores;
-    }
 
     $scope.makeRatingTable = function () {
       $scope.ratingTable = [];

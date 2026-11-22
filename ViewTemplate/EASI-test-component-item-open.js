@@ -31,7 +31,8 @@ testRunner.component('itemOpen', {
         : $scope.settings.placeholder;
     };
 
-    let isValid = function () {
+    let isValid = function
+     () {
       return ($scope.item.value !== undefined && $scope.item.value !== null) || $scope.item.skipped;
     };
 

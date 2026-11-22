@@ -1,5 +1,5 @@
 <src>
-	<div id="item-{{item.id}}" layout="column" layout-align="center stretch" class="item-open"
+	<div ng-form="inputForm" id="item-{{item.id}}" layout="column" layout-align="center stretch" class="item-open"
 		md-colors="{borderColor:'default-primary'}">
 		<div ng-html="item.question_trans|trans" class="item-options-question">
 		</div>
@@ -15,7 +15,7 @@
 				ng-min="settings.min" ng-max="settings.max" ng-step="settings.step" ng-focus="onFocus()"
 				ng-blur="onBlur()" ng-keydown="onKeyDown($event)" class="md-primary" ng-required="item.required == 1 && !item.skippable"
 				maxlength="1024" ng-disabled="item.skipped">
-			<div ng-messages="$parent.form['r'+item.id].$error" multiple>
+			<div ng-messages="inputForm['r'+item.id].$error" multiple>
 				<div ng-message="min">{{ 'test_min_value'|trans:{min: settings.min} }}</div>
 				<div ng-message="max">{{ 'test_max_value'|trans:{max: settings.max} }}</div>
 			</div>

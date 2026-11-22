@@ -12,6 +12,7 @@ testRunner.component('participantDetail', {
     }
 
     this.fetchParticipant = function() {
+      console.log('hi from fetchParticipant - id is ', $routeParams.id);
       participants.fetchSingle($routeParams.id).then(participant => {
         $scope.participant = participant;
         $scope.$apply();

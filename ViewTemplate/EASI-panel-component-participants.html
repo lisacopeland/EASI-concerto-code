@@ -318,7 +318,7 @@
 							</td>
 							<td md-cell>[[participant.initials]]</td>
 							<td md-cell>[[participant.dateOfBirth]]</td>
-							<td md-cell>[[participant.gender]]</td>
+							<td md-cell>[[participant.gender|trans]]</td>
 							<td md-cell>[[participant.lastAssessmentDate]]</td>
 							<td md-cell ng-if="isAdmin()">[[participant.adminLogin]]</td>
 							<td md-cell ng-if="isAdmin()"><md-checkbox ng-model="participant.exportExclusion"

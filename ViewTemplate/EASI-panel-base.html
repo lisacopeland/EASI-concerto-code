@@ -62,7 +62,7 @@
 		<link rel="stylesheet" type="text/css" href="/ViewTemplate/EASI-panel-css/css" />
 
 		<script type="text/javascript" src="/ViewTemplate/EASI-filter-trans/js"></script>
-
+		<script type="text/javascript" src="/ViewTemplate/EASI-filter-json/js"></script>
 		<script type="text/javascript" src="/ViewTemplate/EASI-panel-service-notif/js"></script>
 		<script type="text/javascript" src="/ViewTemplate/EASI-panel-service-constants/js"></script>
 		<script type="text/javascript" src="/ViewTemplate/EASI-panel-service-api/js"></script>
@@ -87,6 +87,7 @@
 			src="/ViewTemplate/EASI-panel-component-participant-detail-demographics/js"></script>
 		<script type="text/javascript" src="/ViewTemplate/EASI-panel-component-participant-detail-sessions/js"></script>
 		<script type="text/javascript" src="/ViewTemplate/EASI-panel-component-participant-detail-scores/js"></script>
+		<script type="text/javascript" src="/ViewTemplate/EASI-panel-score-fieldset/js"></script>		
 		<script type="text/javascript" src="/ViewTemplate/EASI-panel-component-participant-detail-audit/js"></script>
 		<script type="text/javascript" src="/ViewTemplate/EASI-component-msg/js"></script>
 		<script type="text/javascript" src="/ViewTemplate/EASI-panel-component-footer/js"></script>
@@ -100,6 +101,7 @@
 		<link rel="stylesheet" type="text/css" href="/ViewTemplate/EASI-panel-component-footer/css" />
 		<link rel="stylesheet" type="text/css" href="/ViewTemplate/EASI-panel-component-participant-detail-edit/css" />
 		<link rel="stylesheet" type="text/css" href="/ViewTemplate/EASI-panel-component-participant-detail-scores/css" />
+		<link rel="stylesheet" type="text/css" href="/ViewTemplate/EASI-panel-score-fieldset/css" />
 
 		<script type="text/javascript" src="/ViewTemplate/EASI-panel-directive-session-status/js"></script>
 
@@ -138,7 +140,7 @@
 							return response;
 						},
 						responseError: function (rejection) {
-						debugger;
+						// debugger;
 						    console.error('HTTP INTERCEPTOR ERROR', {
                             status: rejection.status,
                             url: rejection.config && rejection.config.url,

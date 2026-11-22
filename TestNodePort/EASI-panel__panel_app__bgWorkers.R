@@ -2083,6 +2083,7 @@ fetchScores <- function(query) {
       CAST(NULLIF('{{scorableStimItems}}', '') AS UNSIGNED) AS scorableStimItems,
       score.timeCreated,
       score.session_id,
+      session.testIteration,
       session.itemsCompleted,
       session.participantMonths,
       IFNULL(admin.login, 'Unknown') AS admin_login
@@ -2110,7 +2111,8 @@ fetchScores <- function(query) {
     NULL AS scorableStimItems,
     score.timeCreated,
     NULL AS session_id,
-    NULL as itemsCompleted,    
+    NULL AS testIteration,
+    NULL AS itemsCompleted,    
     NULL AS participantMonths,
     NULL AS admin_login
     FROM PRAXIS_scores AS score
@@ -2187,6 +2189,7 @@ fetchSessionScores <- function(testCode, sessionId) {
 
   params <- list(
     testCode = testCode,
+    testTitle_trans = test$title,        
     admin_id = admin$id,
     session_id = sessionId,
     admin_type = admin$type,
@@ -2201,6 +2204,7 @@ sql <- "
         score.value,
         '{{testCode}}' AS testCode,
         '{{testTitle}}' AS testTitle,
+        '{{testTitle_trans}}' AS testTitle_trans,
         UNIX_TIMESTAMP(score.timeCreated) AS timestamp,
         score.session_id,
         session.participantMonths

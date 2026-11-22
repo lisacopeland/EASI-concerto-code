@@ -38,6 +38,7 @@ testRunner.service('sessions', function (api, $rootScope, $mdDialog, $location, 
 
   this.addDialog = function (sessionAddObject) {
     let service = this;
+    console.log('sessionAddObject ', sessionAddObject);
     return new Promise((resolve, reject) => {
       $mdDialog
         .show({
@@ -58,6 +59,7 @@ testRunner.service('sessions', function (api, $rootScope, $mdDialog, $location, 
   };
 
   this.add = function (session) {
+  console.log('hi from the sessionService Add - ', session);
     return api
       .action('addSession', {
         session: session,

@@ -30,7 +30,7 @@ testRunner.component('participantAdd', {
     $scope.onSave = function (participant) {
       let newParticipant = Object.assign(participant);
       participants.create(newParticipant).then((participant) => {
-        notif.toast(transFilter('panel_client_saved', { id: participant.customId }));
+        notif.toast(transFilter('panel_client_saved', { id: participant.id }));
         $location.path('/participant/' + participant.id + '/sessions');
       });
     };

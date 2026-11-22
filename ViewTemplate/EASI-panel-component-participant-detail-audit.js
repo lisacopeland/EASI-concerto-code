@@ -131,6 +131,10 @@ testRunner.component('participantDetailAudit', {
         })
         .then((response) => {
           $scope.scores = response.collection;
+          $scope.scoreObjects = scores.buildScoresObjectArray(response.collection);
+          
+          
+          
           $scope.$apply();
         });
     };

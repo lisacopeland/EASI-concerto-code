@@ -1,0 +1,7 @@
+.scores-row p {
+    margin: 0;
+}
+
+.scores-row p:first-child {
+    margin-bottom: 4px;
+}

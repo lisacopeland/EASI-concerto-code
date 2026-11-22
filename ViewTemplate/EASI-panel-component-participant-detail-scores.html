@@ -39,7 +39,7 @@
 
 	</div>
 
-    <!-- The z score graph -->
+	<!-- The z score graph -->
 	<div ng-show="summaryDataSets.length > 0" class="print-page">
 		<md-subheader class="md-primary expandable" ng-click="expandables.summary = !expandables.summary">
 			<md-icon>[[expandables.summary ? 'expand_more' : 'expand_less']]</md-icon>
@@ -53,49 +53,17 @@
 		</div>
 	</div>
 
-    <!-- Display of all test scores -->
+	<!-- Display of all test scores -->
 	<div ng-show="scoresCollection.length > 0" class="print-page">
 		<md-subheader class="md-primary expandable" ng-click="expandables.details = !expandables.details">
 			<md-icon>[[expandables.details ? 'expand_more' : 'expand_less']]</md-icon>
 			{{'panel_results_results'|trans}}
 		</md-subheader>
 		<div ng-show="expandables.details">
-			<fieldset ng-repeat="test in selectedTests" ng-if="getTestScores(test.code).length > 0"
-				style="align-self: stretch; page-break-inside: avoid;">
-				<legend>{{test.title_trans|trans}}</legend>
-				<div ng-if="isAtLeastHalfCompleted(test.code)">
-					<md-list layout="row" layout-wrap layout-align="start start">
-						<md-list-item class="md-2-line score-item" ng-repeat="score in getTestScores(test.code)">
-							<div class="md-list-item-text" layout="column">
-								<h4>{{score.name|trans}}</h4>
-								<p>[[score.value]]</p>
-							</div>
-						</md-list-item>
-					</md-list>
+			<div ng-repeat="scoreObject in scoreObjects">
+				<scores-fieldset score-object="scoreObject"></scores-fieldset>
+			</div>
 
-					<div ng-repeat="firstScore in getTestScores(test.code) | limitTo:1">
-						<div ng-if="((firstScore.itemsCompleted) &&  
-                               (firstScore.itemsCompleted < firstScore.scorableStimItems))">
-							{{'panel_results_partial_warning'|trans}}
-						</div>
-					</div>
-				</div>
-				<div ng-if="!isAtLeastHalfCompleted(test.code)">
-					{{'panel_results_too_few_responses'|trans}}
-				</div>
-			</fieldset>
-			<fieldset ng-if="getTestScores('PRAXIS').length > 0" style="align-self: stretch; page-break-inside: avoid;">
-				<legend>{{'PRAXIS Composite'|trans}}</legend>
-
-				<md-list layout="row" layout-wrap layout-align="start start">
-					<md-list-item class="md-2-line score-item" ng-repeat="score in getTestScores('PRAXIS')">
-						<div class="md-list-item-text" layout="column">
-							<h4>{{score.name|trans}}</h4>
-							<p>[[score.value]]</p>
-						</div>
-					</md-list-item>
-				</md-list>
-			</fieldset>
 			<fieldset ng-if="ratingTable.length > 0" style="align-self: stretch; page-break-inside: avoid;">
 				<legend>{{'Reactivity Ratings'|trans}}</legend>
 				<md-table-container class="reactivity-table-container">
@@ -132,7 +100,7 @@
 		</div>
 	</div>
 
-    <!-- graph of all scores -->
+	<!-- graph of all scores -->
 	<div ng-show="scoresDataSets.length > 0" class="print-page">
 		<md-subheader class="md-primary expandable" ng-click="expandables.history = !expandables.history">
 			<md-icon>[[expandables.history ? 'expand_more' : 'expand_less']]</md-icon>

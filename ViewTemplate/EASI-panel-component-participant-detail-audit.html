@@ -39,11 +39,6 @@
 				<table md-table>
 					<thead md-head md-order="responsesQuery.order">
 						<tr md-row>
-							<!-- <th md-column md-order-by="item_id"><span>{{'panel_audit_response_item_id'|trans}}</span>
-							</th> -->
-							<th md-column md-order-by="stimulusId"><span>{{'panel_audit_response_item_id'|trans}}</span>
-							</th>							
-							
 							<th md-column md-order-by="auditLabel">
 								<span>{{'panel_audit_response_item_label'|trans}}</span></th>
 							<th md-column md-order-by="label"><span>{{'panel_audit_response_label'|trans}}</span></th>
@@ -61,10 +56,9 @@
 					</thead>
 					<tbody md-body>
 						<tr md-row ng-repeat="response in responses | orderBy: responsesQuery.order">
-							<td md-cell>[[response.stimulusId]]</td>
 							<td md-cell>{{response.auditLabel_trans|trans}}</td>
 							<td md-cell>{{response.label_trans|trans}}</td>
-							<td md-cell>[[response.value]]</td>
+							<td md-cell>[[response.value|formatJson]]</td>
 							<td md-cell>[[response.score]]</td>
 							<td md-cell>[[response.scoreStatus|trans]]</td>
 							<td md-cell>[[response.skipReason|trans]]</td>
@@ -81,18 +75,9 @@
 			{{'panel_audit_scores'|trans}}
 		</md-subheader>
 		<div ng-show="expandables.scores">
-			<fieldset ng-if="scores.length > 0" style="align-self: stretch;">
-				<legend>[[session.fullId]]: {{session.testTitle|trans}} ([[session.timeFinished]])</legend>
-
-				<md-list layout="row" layout-wrap layout-align="start start">
-					<md-list-item class="md-2-line score-item" ng-repeat="score in scores">
-						<div class="md-list-item-text" layout="column">
-							<h4>{{score.name|trans}}</h4>
-							<p>[[score.value]]</p>
-						</div>
-					</md-list-item>
-				</md-list>
-			</fieldset>
+			<div ng-repeat="scoreObject in scoreObjects">
+				<scores-fieldset score-object="scoreObject"></scores-fieldset>
+			</div>
 		</div>
 	</div>
 

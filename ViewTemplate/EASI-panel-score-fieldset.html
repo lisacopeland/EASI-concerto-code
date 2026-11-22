@@ -1,0 +1,34 @@
+<fieldset style="align-self: stretch; page-break-inside: avoid;">
+    <legend>{{scoreObject.testTitleTrans}}</legend>
+    <div ng-if="isHalfCompleted" layout="column">
+
+        <div layout="column" ng-repeat="score in scoreObject.scores">
+        <h4 ng-if="score.scoreName !== ''">{{score.scoreName}}</h4>
+        <div layout="row" class="scores-row" layout-gap="10px">
+            <div layout="column" flex>
+                <p>{{'panel_results_zscore_label'|trans}}</p>
+                <p>{{score.zScore}}</p>
+            </div>
+            <div layout="column" flex>
+                <p>{{'panel_results_rawscore_label'|trans}}</p>
+                <p>{{score.rawScore}}</p>
+            </div>
+            <div layout="column" flex>
+                <p>{{'panel_results_percentile_label'|trans}}</p>
+                <p>{{score.percentile}}</p>
+            </div>
+            <div layout="column" flex>
+                <p>{{'panel_results_measure_label'|trans}}</p>
+                <p>{{score.measure}}</p>
+            </div>
+            </div>
+        </div>
+        <div ng-if="partialCompleted">
+            {{'panel_results_partial_warning'|trans}}
+        </div>
+
+    </div>
+    <div ng-if="!isHalfCompleted">
+        {{'panel_results_too_few_responses'|trans}}
+    </div>
+</fieldset>
