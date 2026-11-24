@@ -12,8 +12,8 @@ testRunner.component('participantDetailAudit', {
     $scope.scores = [];
     $scope.responses = [];
     $scope.initial = true;
-    $scope.initialIteration = transFilter('Initial');
-    $scope.allIterations = transFilter('All');
+    $scope.initialIteration = transFilter('panel_initial_session');
+    $scope.allIterations = transFilter('panel_all_sessions');
     
     $scope.ongoingFetchesNum = 0;
     $scope.expandables = {
@@ -34,7 +34,7 @@ testRunner.component('participantDetailAudit', {
       $scope.maxTestIteration = await sessions.fetchSessionMaxIteration($scope.participant.id);
       if ($scope.maxTestIteration > 0) {
         for (let i = 1; i <= $scope.maxTestIteration; i++) {
-          const iterationLabel = transFilter('session_iteration', { value: i }) 
+          const iterationLabel = transFilter('panel_retest_session', { value: i }) 
           $scope.testSessionIterations.push({ label: iterationLabel, value: i });
           // $scope.testSessionIterations.push({ label: `Retest ${i}`, value: i });
         }

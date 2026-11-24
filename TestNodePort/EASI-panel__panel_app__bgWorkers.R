@@ -1608,8 +1608,8 @@ autoNominate <- function(participants) {
       if (nrow(participants) > 0) {
         for (j in 1:nrow(participants)) {
           participant <- participants[j, ]
-          ageInYears <-  concerto$globals$easi$lib$getAgeYears(participant$dateOfBirth, Sys.Date())
-          if ((test$code == 'TPO') && (ageInYears < 4)) {
+          ageInYears <- concerto$globals$easi$lib$getAgeYears(participant$dateOfBirth, Sys.Date())
+          if ((test$code == "TPO") && (ageInYears < 4)) {
             next
           }
           token <- paste0(
@@ -2112,7 +2112,7 @@ fetchScores <- function(query) {
     score.timeCreated,
     NULL AS session_id,
     NULL AS testIteration,
-    NULL AS itemsCompleted,    
+    NULL AS itemsCompleted,
     NULL AS participantMonths,
     NULL AS admin_login
     FROM PRAXIS_scores AS score
@@ -2189,7 +2189,7 @@ fetchSessionScores <- function(testCode, sessionId) {
 
   params <- list(
     testCode = testCode,
-    testTitle_trans = test$title,        
+    testTitle_trans = test$title,
     admin_id = admin$id,
     session_id = sessionId,
     admin_type = admin$type,
@@ -2197,7 +2197,7 @@ fetchSessionScores <- function(testCode, sessionId) {
     hiddenScores = test$hiddenScores
   )
 
-sql <- "
+  sql <- "
     SELECT
         score.id,
         score.name COLLATE utf8_bin AS name,
@@ -2988,7 +2988,6 @@ createDownload <- function(selection, cols, session) {
   participantCols <- NULL
   validParticipantCols <- c(
     "id",
-    "customId",
     "dateOfBirth",
     "countryOfResidence",
     "gender",
@@ -3109,6 +3108,7 @@ createDownload <- function(selection, cols, session) {
       praxisSessionSql
     )
 
+
     scoresSql <- paste0(
       "SELECT * FROM (",
       paste(c(scoresSql, praxisSql), collapse = " UNION ALL "),
@@ -3117,6 +3117,25 @@ createDownload <- function(selection, cols, session) {
     scores <- concerto.table.query(scoresSql, params)
     if (nrow(scores) == 0) {
       scores <- data.frame()
+    }
+
+    reactivitySessionSql <- getSessionSelectionSql(session, "score")
+    reactivitySql <- paste0(
+      "SELECT
+      COALESCE(NULLIF(testCode, ''), 'Overall') AS testCode,
+      score.trait,
+      score.rating,
+      score.participant_id,
+      score.timeCreated AS dateAssessment,
+      score.testIteration AS testIteration
+      FROM reactivity_scores AS score
+      WHERE score.participant_id IN ({{ids}})",
+      reactivitySessionSql
+    )
+
+    ratings <- concerto.table.query(reactivitySql, params)
+    if (nrow(ratings) == 0) {
+      ratings <- data.frame()
     }
   }
 
@@ -3148,6 +3167,8 @@ createDownload <- function(selection, cols, session) {
   r.score,
   r.value COLLATE utf8_bin AS value,
   r.skipped,
+  r.skipReason COLLATE utf8_bin AS skipReason,
+  r.scoreStatus COLLATE utf8_bin AS scoreStatus,
   se.participant_id,
   se.testIteration AS testIteration
 
@@ -3192,10 +3213,12 @@ createDownload <- function(selection, cols, session) {
   lastScoreName <- ""
   lastItemId <- 0
 
+  #include the testScores
   if (
     (cols["testAdmin"] == "true" || cols["testScores"] == "true") &&
       nrow(scores) > 0
   ) {
+  
     for (i in seq_len(nrow(scores))) {
       score <- scores[i, ]
       participantIndex <- which(participants$id == score$participant_id)
@@ -3251,8 +3274,46 @@ createDownload <- function(selection, cols, session) {
           score$value
       }
     }
+    
   }
 
+# Include the reactivity ratings
+if (nrow(ratings) > 0 && cols["testScores"] == "true") {
+
+  for (i in seq_len(nrow(ratings))) {
+
+    rating <- ratings[i, ]
+
+    participantIndex <- which(
+      participants$id == rating$participant_id
+    )
+
+    if (length(participantIndex) == 0) next
+
+    columnName <- paste0(
+      rating$testCode, ": ", rating$trait
+    )
+
+    # Create column if it doesn't exist
+    if (!columnName %in% names(dfi)) {
+
+      dfi[[columnName]] <- rep(
+        cellDefault,
+        nrow(participants)
+      )
+
+      colIndex <- colIndex + 1
+
+    }
+
+    # Populate participant's rating
+    dfi[[columnName]][participantIndex] <- rating$rating
+
+  }
+
+}
+
+  #include test responses 
   if ((cols["testResponses"] == "true") && (nrow(responses) > 0)) {
     for (i in 1:nrow(responses)) {
       response <- responses[i, ]
@@ -3282,18 +3343,32 @@ createDownload <- function(selection, cols, session) {
           response$testCode,
           ": item #",
           response$item_id,
+          " response score status"
+        )]] <- rep(cellDefault, nrow(participants))
+        dfi[[paste0(
+          response$testCode,
+          ": item #",
+          response$item_id,
           " response skipped"
         )]] <- rep(cellDefault, nrow(participants))
+        dfi[[paste0(
+          response$testCode,
+          ": item #",
+          response$item_id,
+          " response skip reason"
+        )]] <- rep(cellDefault, nrow(participants))
 
-        colIndex <- colIndex + 4
+        colIndex <- colIndex + 6
         lastTestCode <- response$testCode
         lastItemId <- response$item_id
       }
 
-      dfi[[colIndex - 3]][[participantIndex]] <- response$label
-      dfi[[colIndex - 2]][[participantIndex]] <- response$value
-      dfi[[colIndex - 1]][[participantIndex]] <- response$score
-      dfi[[colIndex]][[participantIndex]] <- response$skipped
+      dfi[[colIndex - 5]][[participantIndex]] <- response$label
+      dfi[[colIndex - 4]][[participantIndex]] <- response$value
+      dfi[[colIndex - 3]][[participantIndex]] <- response$score
+      dfi[[colIndex - 2]][[participantIndex]] <- response$scoreStatus
+      dfi[[colIndex - 1]][[participantIndex]] <- response$skipped
+      dfi[[colIndex]][[participantIndex]] <- response$skipReason
     }
   }
 

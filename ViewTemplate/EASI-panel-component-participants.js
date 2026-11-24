@@ -33,6 +33,9 @@ testRunner.component('participants', {
     };
     $scope.host = constants.getHost();
     $scope.filters = {};
+    $scope.filterEnterValue = transFilter('panel_client_enter_value');
+    $scope.filterSelectValue = transFilter('panel_client_select_value');
+    
     $scope.isOpen = false;
     $scope.activeFilters = [];
     $scope.filterList = [
