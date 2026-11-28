@@ -6,12 +6,12 @@
 
 		<div layout-gt-sm="row" layout-align-gt-sm="start center" layout="column" class="item-options-container">
 			<md-button class="concerto-nosubmit md-raised" aria-label="Option button"
-				ng-class="{'md-accent': item.value === option.value}" ng-click="selectOption(option.value, $event)"
-				ng-html="option.label|trans" ng-disabled="item.dependencyDisabled" ng-repeat="option in options" tabindex="-1" flex
-				ng-style="settings.optionStyle"></md-button>
-			<!-- <md-button class="concerto-nosubmit md-raised" ng-class="{'md-accent': item.skipped}"
-				ng-click="selectDiscontinue()" ng-html="discontinueLabel|trans" flex ng-style="settings.optionStyle"
-				tabindex="-1" ng-if="item.canDiscontinue"></md-button> -->
+				    ng-class="{
+        'md-accent': item.value === option.value,
+        'selected-disabled': item.value === option.value && isOptionDisabled(option)
+    }" ng-click="selectOption(option.value, $event)"
+				ng-html="option.label|trans" ng-disabled="isOptionDisabled(option)" ng-repeat="option in options"
+				tabindex="-1" flex ng-style="settings.optionStyle"></md-button>
 		</div>
 	</div>
 </src>

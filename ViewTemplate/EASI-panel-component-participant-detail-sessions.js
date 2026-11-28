@@ -58,7 +58,7 @@ testRunner.component('participantDetailSessions', {
         participant_id: $scope.participant.id,
         sessions: $scope.sessionsCollection
       }).then(session => {
-        notif.toast(transFilter('panel_session_added', {id: $scope.participant.customId}));
+        notif.toast(transFilter('panel_session_added', {id: $scope.participant.id}));
       });
     }
 

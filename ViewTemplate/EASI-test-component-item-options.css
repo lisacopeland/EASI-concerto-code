@@ -7,3 +7,9 @@
   border: 1px solid;
   outline: none;
 }
+
+.md-button.md-raised.selected-disabled[disabled] {
+    background-color: #b0bec5 !important;
+    color: #37474f !important;
+    font-weight: bold;
+}

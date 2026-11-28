@@ -7,7 +7,7 @@
         <div ng-class="{'group-container' : !group.hideGroup}" ng-repeat="group in groups track by $index">
           <div ng-if="hasGroups && !group.hideGroup" class="group-header" layout="row"
             layout-align="space-between center">
-            <span class="md-headline"> [[ group.groupLabel ]] </span>
+            <span class="md-headline"> [[ group.groupLabel|trans ]] </span>
             <div layout="row" layout="row" layout-align="start center" ng-if="group.groupCanSkip">
               <div ng-form="skipForm" class="skip-reason" ng-if="group.groupSkipped">
                 <md-input-container style="width: 200px; padding-top: 30px !important;">
@@ -28,9 +28,9 @@
               </div>
               <md-button ng-if="!group.groupSkipped" class="md-raised" ng-click="skipGroup(group)"><md-icon
                   style="color: green">skip_next</md-icon>
-                {{trans:skip_this_section}}</md-button>
+                [["test_skip_this_section"|trans]]</span></md-button>
               <md-button ng-if="group.groupSkipped" class="md-raised" ng-click="skipGroup(group)" name="skipGroup">
-                <md-icon style="color: red">skip_previous</md-icon> {{trans:unskip_this_section}}</md-button>
+                <md-icon style="color: red">skip_previous</md-icon> [["test_unskip_this_section"|trans]]</md-button>
             </div>
           </div>
 
@@ -45,13 +45,13 @@
 
         <div layout layout-align="end center" class="sticky-buttons-container">
           <md-button class="md-raised" name="assessmentDate"><md-icon>date_range</md-icon>
-            {{trans:test_change_assessment_date}}</md-button>
+            [["test_change_assessment_date"|trans]]</md-button>
           <md-button class="md-raised" name="previous"
-            ng-show="R.canGoBack && R.page &gt; 1"><md-icon>arrow_back</md-icon> {{trans:go_back}}</md-button>
+            ng-show="R.canGoBack && R.page &gt; 1"><md-icon>arrow_back</md-icon> [["go_back"|trans]]</md-button>
           <md-button class="md-raised" name="save"><md-icon style="color: orange">save</md-icon>
-            {{trans:save}}</md-button>
+            [["save"|trans]]</md-button>
           <md-button id="test-submit" class="md-raised md-primary" name="next" ng-disabled="!isValid(form)"><md-icon
-              style="color: green">done</md-icon> {{trans:submit}}</md-button>
+              style="color: green">done</md-icon> [["submit"|trans]]</md-button>
         </div>
       </md-content>
     </form>

@@ -25,6 +25,11 @@ testRunner.component('itemOptions', {
       }
     };
 
+    // Used in the template to know if an option is disabled
+    $scope.isOptionDisabled = function (option) {
+      return ($scope.item.disabledOptions || []).includes(option.value);
+    };
+
     let isValid = function () {
       return ($scope.item.value !== undefined && $scope.item.value !== null) || $scope.item.skipped;
     };
@@ -45,8 +50,6 @@ testRunner.component('itemOptions', {
         console.log('item changed');
         console.log('old:', changes.item.previousValue);
         console.log('new:', changes.item.currentValue);
-        // $scope.isDisabled = (($scope.item.disabled !== undefined) && ($scope.item.disabled === true)) ? "true" : "false";
-        
       }
     };
 

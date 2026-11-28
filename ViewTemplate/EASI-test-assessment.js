@@ -38,26 +38,9 @@ testRunner.controllerProvider.register('assessment', function ($scope, transFilt
         $scope.handleItemDependency(changeResult.itemId);
       }
       if ($scope.test.suggestDiscontinue) {
-        const advanceCount = $scope.advanceDiscontinueCount(changeResult.itemValue);
-        if (advanceCount) {
-          $scope.suggestDiscontinueCount++;
-        } else {
-          return { focusHandled: false };
-        }
-        if ($scope.suggestDiscontinueCount === $scope.suggestDiscontinueAfterNumber) {
-          const item = $scope.items.find((x) => x.id === changeResult.itemId);
-          const group = $scope.groups.find((x) => x.groupId === item.groupId);
-          const stimulusIndex = group.stimuli.findIndex((x) => x.stimulusId === item.stimulusId);
-          group.stimuli[stimulusIndex] = {
-            ...group.stimuli[stimulusIndex],
-            discontinueMessage: transFilter('test_discontinue_suggestion'),
-          };
-          $scope.$applyAsync();
-          return { focusHandled: false };
-        }
-      } else {
-        return { focusHandled: false };
+        $scope.shouldSuggestDiscontinue(changeResult.itemValue);
       }
+      return { focusHandled: false };
     } else {
       // this is discontinue, we got changeResult.itemId and changeResult.reason
       $scope.handleDiscontinue(changeResult.itemId, changeResult.reason);
@@ -69,7 +52,7 @@ testRunner.controllerProvider.register('assessment', function ($scope, transFilt
   $scope.handleItemDependency = function (itemId) {
     const item = $scope.items.find((x) => x.id === itemId);
     if (!item || item.extraSettings === undefined) {
-      return
+      return;
     }
     const extraSettings = JSON.parse(item.extraSettings);
     if (!extraSettings?.zeroDisablesRemaining) {
@@ -81,17 +64,63 @@ testRunner.controllerProvider.register('assessment', function ($scope, transFilt
     const stimulus = group?.stimuli.find((s) => s.stimulusId === item.stimulusId);
 
     if (!stimulus) return;
-    const disable = Number(item.value) === 0;
+    const sourceValue = Number(item.value);
     const itemIndex = stimulus.items.findIndex((x) => x.id === item.id);
+    // get the remaining items
     stimulus.items.slice(itemIndex + 1).forEach((target) => {
-
-      if (disable) {
-        target.value = target.type === 'options' ? '0' : 0;
-        target.dependencyDisabled = disable;
+      if (sourceValue === 0 || sourceValue === 1) {
+        target.value = target.type === 'options' ? sourceValue.toString() : Number(sourceValue);
       } else {
         target.value = undefined;
       }
+      $scope.setOptionsDisabled(sourceValue, target);
     });
+  };
+
+  $scope.setOptionsDisabled = function (sourceValue, item) {
+    item.disabledOptions = [];
+    switch (sourceValue) {
+      case 0:
+        // set all options to disabled, value should be 0
+        item.disabledOptions = ['0','1', '2', '3', '4', '5'];
+        break;
+      case 1:
+        // set all options to disabled, value should be 1
+        item.disabledOptions = ['0','1', '2', '3', '4', '5'];
+        break;
+      case 2:
+      case 3:
+        // disable anything that isn't 1 or 2
+        item.disabledOptions = ['0','3', '4', '5'];
+        break;
+      default:
+        // set 0 to disabled
+        item.disabledOptions = ['0'];
+    }
+  };
+
+  $scope.shouldSuggestDiscontinue = function () {
+    for (let i = 0; i < $scope.groups.length; i++) {
+      const group = $scope.groups[i];
+      let discontinueCount = 0;
+      let haveMessage = false;
+      for (let x = 0; x < group.stimuli.length; x++) {
+        // look for 3 consecutive 0s in a
+        const stimulus = group.stimuli[x];
+        if ($scope.advanceDiscontinueCount(stimulus.items[0].value)) {
+          discontinueCount++;
+        } else {
+          discontinueCount = 0;
+        }
+        if (discontinueCount === $scope.suggestDiscontinueAfterNumber && !haveMessage) {
+          stimulus.discontinueMessage = transFilter('test_discontinue_suggestion');
+          haveMessage = true;
+        } else {
+          stimulus.discontinueMessage = null;
+        }
+      }
+    }
+    $scope.$applyAsync();
   };
 
   $scope.advanceDiscontinueCount = function (itemValue) {
@@ -324,6 +353,7 @@ testRunner.controllerProvider.register('assessment', function ($scope, transFilt
     let groupIndex = 0;
     let lastTrait = null;
     let zeroDisablesRemaining = false;
+    let sourceValue;
     const groups = $scope.items.reduce((acc, curr) => {
       let matchingGroup = acc.find((group) => group.groupId === curr.groupId);
       curr.suggestDiscontinue = false;
@@ -370,15 +400,23 @@ testRunner.controllerProvider.register('assessment', function ($scope, transFilt
         stimulusOrder++;
       } else {
         if (zeroDisablesRemaining) {
-          curr.dependencyDisabled = true;
+          $scope.setOptionsDisabled(sourceValue, curr);
         }
       }
       // if curr has in extraSettings - "zeroDisablesRemaining"
+      
       matchingStimulus.items.push(curr);
-      if (curr.extraSettings?.zeroDisablesRemaining) {
-        if (curr?.value === 0) {
-          zeroDisablesRemaining = true;
+      try {
+        const extraSettings = JSON.parse(curr.extraSettings);
+        zeroDisablesRemaining = extraSettings?.zeroDisablesRemaining === "true";
+        } catch(e) {
         }
+      // This means check the value and set the correct items to disabled following this one
+      if (zeroDisablesRemaining) {
+        sourceValue = curr?.value;
+        // if (curr?.value === 0) {
+        // zeroDisablesRemaining = true;
+        // }
       }
 
       return acc;

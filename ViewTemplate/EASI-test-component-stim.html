@@ -11,25 +11,25 @@
         <div ng-if="stimulus.stimulusCanSkip" layout="row" layout-align="start center">
           <div ng-form="stimForm" class="skip-reason" ng-if="stimulus.stimulusSkipped">
             <md-input-container style="width: 200px; padding-top: 30px !important;">
-              <label for="skipReason">Skip Reason</label>
+              <label for="skipReason">{{"panel_audit_response_skipreason"|trans}}</label>
               <md-select name="skipReason" ng-model="stimulus.stimulusSkipReason" aria-label="skipreason"
                 ng-required="isRequired" ng-change="skipReasonChanged()" id="skipReason" name="skipReason">
-                <md-option value=""><em>Not selected</em></md-option>
-                <md-option ng-repeat="reason in itemSkipReasons" ng-value="reason">
-                  [[reason]]
+                <md-option value=""><em>{{"not_selected" | trans}}</em></md-option>
+                <md-option ng-repeat="reason in itemSkipReasons" ng-value="reason.value">
+                  {{reason.label|trans}}
                 </md-option>
               </md-select>
               <div ng-messages="stimForm.skipReason.$error" multiple md-auto-hide="false">
                 <div ng-message="required">
-                  Please enter a skip reason.
+                  {{skip_reason_error|trans}}
                 </div>
               </div>
             </md-input-container>
           </div>
           <md-button ng-if="!stimulus.stimulusSkipped" class="md-raised" ng-click="skipStimulus()" name="skipStimulus">
-            <md-icon style="color: green">skip_next</md-icon> {{"skip_this_item" | trans}}</md-button>
+            <md-icon style="color:green">skip_next</md-icon> {{"test_skip_this_item" | trans}}</md-button>
           <md-button ng-if="stimulus.stimulusSkipped" class="md-raised" ng-click="skipStimulus()" name="skipStimulus">
-            <md-icon style="color: red">skip_previous</md-icon> {{"unskip_this_item" | trans}}</md-button>
+            <md-icon style="color: red">skip_previous</md-icon> {{"test_unskip_this_item" | trans}}</md-button>
         </div>
 
         <div ng-if="test.allowIncomplete && stimulus.stimulusCanSkip" layout="row" layout-align="center center">
