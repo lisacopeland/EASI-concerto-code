@@ -13,9 +13,9 @@
             <md-input-container style="width: 200px; padding-top: 30px !important;">
               <label for="skipReason">{{"panel_audit_response_skipreason"|trans}}</label>
               <md-select name="skipReason" ng-model="stimulus.stimulusSkipReason" aria-label="skipreason"
-                ng-required="isRequired" ng-change="skipReasonChanged()" id="skipReason" name="skipReason">
+                ng-required="isRequired" ng-model-options="{trackBy: '$value.value'}" ng-change="skipReasonChanged()" id="skipReason" name="skipReason">
                 <md-option value=""><em>{{"not_selected" | trans}}</em></md-option>
-                <md-option ng-repeat="reason in itemSkipReasons" ng-value="reason.value">
+                <md-option ng-repeat="reason in itemSkipReasons" ng-value="reason">
                   {{reason.label|trans}}
                 </md-option>
               </md-select>

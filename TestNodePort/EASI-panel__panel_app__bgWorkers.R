@@ -1295,6 +1295,9 @@ recalculateScores <- function(participant) {
             ))
 
             if (!alreadyAdded) {
+              settings$sessionId <- session$id
+              settings$discontinued <- session$discontinued
+              settings$discontinueReason <- session$discontinueReason
               compositesToRecalculate[[length(compositesToRecalculate) + 1]] <- list(
                 compositeGroup = test$compositeGroup,
                 testIteration = session$testIteration,
@@ -1327,13 +1330,21 @@ recalculateScores <- function(participant) {
       compositesToRecalculate <- unique(compositesToRecalculate)
       if (length(compositesToRecalculate) > 0) {
         for (composite in compositesToRecalculate) {
-          composite$settings$testIteration <- composite$testIteration
-          scoringModuleName <- "EASI-scoring-composite"
-          scoringResult <- concerto.test.run(scoringModuleName, list(
-            settings = composite$settings,
-            participant_id = participant$id,
-            compositeGroup = composite$compositeGroup
-          ))
+          if (composite$compositeGroup == "PRAXIS") {
+            composite$settings$testIteration <- composite$testIteration
+            scoringModuleName <- "EASI-scoring-composite"
+            scoringResult <- concerto.test.run(scoringModuleName, list(
+              settings = composite$settings,
+              participant_id = participant$id,
+              compositeGroup = composite$compositeGroup
+            ))
+          } else if (composite$compositeGroup == "REACTIVITY") {
+            scoringModuleName <- "EASI-scoring-reactivity"
+            scoringResult <- concerto.test.run(scoringModuleName, list(
+              settings = composite$settings,
+              participant_id = participant$id
+            ))
+          }
         }
       }
     },
@@ -1759,7 +1770,7 @@ fetchSessions <- function(query) {
   statusSql <- ""
 
   if (query$status == "completed") {
-    statusSql <- " AND s.status IN (2, 3)"
+    statusSql <- " AND s.status IN (2)"
   }
 
   titleTransCol <- concerto$globals$easi$lib$getTransCol(
@@ -1820,6 +1831,7 @@ fetchSessions <- function(query) {
         s.timeCreated,
         s.timeStarted,
         s.timeFinished,
+        s.discontinued,
         IFNULL(testIteration, -1) AS testIteration,
         s.statusDescription COLLATE utf8_bin AS statusDescription,
         s.status,
@@ -3213,12 +3225,11 @@ createDownload <- function(selection, cols, session) {
   lastScoreName <- ""
   lastItemId <- 0
 
-  #include the testScores
+  # include the testScores
   if (
     (cols["testAdmin"] == "true" || cols["testScores"] == "true") &&
       nrow(scores) > 0
   ) {
-  
     for (i in seq_len(nrow(scores))) {
       score <- scores[i, ]
       participantIndex <- which(participants$id == score$participant_id)
@@ -3274,46 +3285,39 @@ createDownload <- function(selection, cols, session) {
           score$value
       }
     }
-    
   }
 
-# Include the reactivity ratings
-if (nrow(ratings) > 0 && cols["testScores"] == "true") {
+  # Include the reactivity ratings
+  if (nrow(ratings) > 0 && cols["testScores"] == "true") {
+    for (i in seq_len(nrow(ratings))) {
+      rating <- ratings[i, ]
 
-  for (i in seq_len(nrow(ratings))) {
-
-    rating <- ratings[i, ]
-
-    participantIndex <- which(
-      participants$id == rating$participant_id
-    )
-
-    if (length(participantIndex) == 0) next
-
-    columnName <- paste0(
-      rating$testCode, ": ", rating$trait
-    )
-
-    # Create column if it doesn't exist
-    if (!columnName %in% names(dfi)) {
-
-      dfi[[columnName]] <- rep(
-        cellDefault,
-        nrow(participants)
+      participantIndex <- which(
+        participants$id == rating$participant_id
       )
 
-      colIndex <- colIndex + 1
+      if (length(participantIndex) == 0) next
 
+      columnName <- paste0(
+        rating$testCode, ": ", rating$trait
+      )
+
+      # Create column if it doesn't exist
+      if (!columnName %in% names(dfi)) {
+        dfi[[columnName]] <- rep(
+          cellDefault,
+          nrow(participants)
+        )
+
+        colIndex <- colIndex + 1
+      }
+
+      # Populate participant's rating
+      dfi[[columnName]][participantIndex] <- rating$rating
     }
-
-    # Populate participant's rating
-    dfi[[columnName]][participantIndex] <- rating$rating
-
   }
 
-}
-
-  #include test responses 
+  # include test responses
   if ((cols["testResponses"] == "true") && (nrow(responses) > 0)) {
     for (i in 1:nrow(responses)) {
       response <- responses[i, ]

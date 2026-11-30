@@ -36,7 +36,7 @@ getItemResponseScorableValue <- function(item, itemResponse) {
   if (
     (!is.null(itemResponse$skipped) &&
       itemResponse$skipped == "1") &&
-      (grepl("exceeded the child's ability", itemResponse$skipReason, ignore.case = TRUE))
+      (identical(itemResponse$skipReason$value, "exceeded"))
   ) {
     return(0)
   }
@@ -83,11 +83,7 @@ getItemScoringResult <- function(item, itemResponse) {
   }
 
   if (!is.null(itemResponse$skipped) && (itemResponse$skipped == "1")) {
-    if (grepl(
-      "exceeded the child's ability",
-      itemResponse$skipReason,
-      ignore.case = TRUE
-    )) {
+    if (identical(itemResponse$skipReason$value, "exceeded")) {
       label <- getItemResponseLabel(item, itemResponse)
       return(list(
         score = 0,
@@ -234,9 +230,11 @@ createResponseList <- function(itemResponses, items, ageExcludedItemIds = NULL) 
           skipStr <- "1"
         }
 
-        if (is.null(skipReason) || length(skipReason) == 0) {
-          skipReason <- NA_character_
-        }
+serializedSkipReason <- if (is.null(skipReason) || identical(skipReason, "")) {
+  NA_character_
+} else {
+  as.character(jsonlite::toJSON(skipReason, auto_unbox = TRUE))
+}
         serializedValue <- if (item$type == "subtract") {
           getSubtractSerializableValue(item, itemResponse)
         } else {
@@ -249,7 +247,7 @@ createResponseList <- function(itemResponses, items, ageExcludedItemIds = NULL) 
           "; score =", scoringResult$score,
           "; label =", scoringResult$label,
           "; skipped =", itemResponse$skipped,
-          "; skipReason =", skipReason,
+          "; skipReason =", serializedSkipReason,
           "; scoreStatus ", scoringResult$scoreStatus
         ))
         responseList[[i]] <- data.frame(
@@ -259,7 +257,7 @@ createResponseList <- function(itemResponses, items, ageExcludedItemIds = NULL) 
           score = scoringResult$score,
           label = scoringResult$label,
           skipped = skipStr,
-          skipReason = skipReason,
+          skipReason = serializedSkipReason,
           scoreStatus = scoringResult$scoreStatus
         )
       }
@@ -289,8 +287,11 @@ createSql <- function(response, selectedItems, test, session, settings, response
       "IF('{{value}}'='', NULL, '{{value}}'), ",
       "IF('{{score}}'='', NULL, '{{score}}'), ",
       "'{{timeTaken}}', '{{trait}}', NOW(), ",
-      "'{{submitted}}', '{{skipped}}', '{{skipReason}}', '{{scoreStatus}}')"
+      "'{{submitted}}', '{{skipped}}', ",
+      "NULLIF('{{skipReason}}', ''), ", 
+      "'{{scoreStatus}}')"
     )
+    
     responseSqlArray[i] <- concerto.table.insertParams(
       responseSql,
       list(
@@ -303,7 +304,11 @@ createSql <- function(response, selectedItems, test, session, settings, response
         trait = processedResponse$trait[[1]],
         submitted = if (direction == 1) 1 else 0,
         skipped = processedResponse$skipped[[1]],
-        skipReason = processedResponse$skipReason[[1]],
+        skipReason = if (is.na(processedResponse$skipReason[[1]])) {
+  ""
+} else {
+  processedResponse$skipReason[[1]]
+},
         scoreStatus = processedResponse$scoreStatus[[1]]
       )
     )

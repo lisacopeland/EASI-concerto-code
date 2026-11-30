@@ -7,6 +7,7 @@ testRunner.filter("trans", function () {
       }
       return string;
     }
+    console.log('no translation for ', name);
     return name;
   }
 });

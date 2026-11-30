@@ -12,7 +12,7 @@
 						<label>[['test_discontinue_reason'|trans]]</label>
 						<md-select ng-model="testDiscontinueReason">
 							<md-option ng-repeat="discontinueReason in testDiscontinueReasons"
-								ng-value="discontinueReason">[[discontinueReason|trans]]</md-option>
+								ng-value="discontinueReason">[[discontinueReason.label|trans]]</md-option>
 						</md-select>
 					</md-input-container>
 				</div>

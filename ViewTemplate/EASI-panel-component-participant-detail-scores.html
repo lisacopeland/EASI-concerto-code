@@ -32,7 +32,7 @@
 			<label>{{'panel_session_test_iteration'|trans}}</label>
 			<md-select ng-model="query.testIteration" ng-change="fetchScores()">
 				<md-option ng-repeat="testIteration in testSessionIterations" value="{{testIteration.value}}">
-					{{testIteration.label|trans}}
+					{{testIteration.label}}
 				</md-option>
 			</md-select>
 		</md-input-container>

@@ -79,7 +79,7 @@
 				</tbody>
 			</table>
 		</md-table-container>
-		<md-table-pagination md-limit="query.limit" md-limit-options="[50, 100, 250]" md-page="query.page" md-total="[[sessionsTotalCount]]" md-on-paginate="getSessions" md-page-select md-label="paginationLabels"></md-table-pagination>
+		<md-table-pagination md-limit="query.limit" md-limit-options="[50, 100, 250]" md-page="query.page" md-total="[[sessionsTotalCount]]" md-on-paginate="getSessions" md-page-select md-label="[[paginationLabels]]"></md-table-pagination>
 	</div>
 
 	<msg type="warning" ng-if="sessionsCollection.length === 0 && ongoingFetchesNum === 0">{{'panel_session_none_available'|trans}}</msg>

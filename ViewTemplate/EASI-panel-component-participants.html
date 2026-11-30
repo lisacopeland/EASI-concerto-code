@@ -359,7 +359,7 @@
 			</md-table-container>
 			<md-table-pagination md-limit="query.limit" md-limit-options="[50, 100, 250]" md-page="query.page"
 				md-total="[[participantsTotalCount]]" md-on-paginate="onPaginate" md-page-select
-				md-label="paginationLabels"></md-table-pagination>
+				md-label="[[paginationLabels]]"></md-table-pagination>
 		</div>
 
 		<msg type="warning" ng-if="participantsCollection.length === 0 && ongoingFetchesNum === 0">

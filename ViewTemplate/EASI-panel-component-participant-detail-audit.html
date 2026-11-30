@@ -26,7 +26,7 @@
 
 	</div>
 	<div ng-show="session">
-	<span>{{getStatusLabel()}}</span><span ng-show="session.status === 1">{{session.statusDescription}}</span>
+	<span>{{getStatusLabel()}}</span><span ng-show="session.status === 2"> - {{session.statusDescription}}</span>
 	</div>
 
 	<div ng-show="session">
@@ -61,7 +61,7 @@
 							<td md-cell>[[response.value|formatJson]]</td>
 							<td md-cell>[[response.score]]</td>
 							<td md-cell>[[response.scoreStatus|trans]]</td>
-							<td md-cell>[[response.skipReason|trans]]</td>
+							<td md-cell>[[response.skipReason|formatJson]]</td>
 							<td md-cell>{{response.trait|trans}}</td>
 							<td md-cell>[[response.timeCreated]]</td>
 						</tr>

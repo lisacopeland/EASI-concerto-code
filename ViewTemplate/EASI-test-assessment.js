@@ -4,7 +4,7 @@ testRunner.controllerProvider.register('assessment', function ($scope, transFilt
   $scope.test = testRunner.R.test;
   $scope.itemsCompleted = 0;
   $scope.groups = [];
-  $scope.discontinueReason = "Item exceeded the child's ability";
+
   $scope.discontinuing = false;
   $scope.discontinueReason = '';
   $scope.suggestDiscontinueAfterNumber = $scope.test.code === 'BAL' ? 2 : 3;
@@ -15,6 +15,7 @@ testRunner.controllerProvider.register('assessment', function ($scope, transFilt
   $scope.testDiscontinueReasons = $scope.test.testDiscontinueReasons
     ? JSON.parse($scope.test.testDiscontinueReasons)
     : [];
+  $scope.discontinueReason = $scope.testDiscontinueReasons[0] ?? null;    
 
   $scope.groupDiscontinueReasons = $scope.test.groupDiscontinueReasons
     ? JSON.parse($scope.test.groupDiscontinueReasons)
@@ -141,7 +142,7 @@ testRunner.controllerProvider.register('assessment', function ($scope, transFilt
 
   $scope.handleDiscontinue = function (itemId, reason) {
     // Figure out what section I'm in
-    $scope.discontinueReason = reason;
+    $scope.discontinueReason = reason; // label, value
     $scope.discontinuing = true;
     $scope.resolution = 'discontinued';
     const itemIndex = $scope.items.findIndex((x) => x.id === itemId);
@@ -228,7 +229,7 @@ testRunner.controllerProvider.register('assessment', function ($scope, transFilt
       const group = $scope.groups[i];
       for (let x = 0; x < group.stimuli.length; x++) {
         const stimulus = group.stimuli[x];
-        if (!stimulus.stimulusSkipped || stimulus.stimulusSkipReason.includes('exceeded')) {
+        if (!stimulus.stimulusSkipped || (stimulus.stimulusSkipReason.value === 'exceeded')) {
           $scope.itemsCompleted++;
         }
         for (let y = 0; y < stimulus.items.length; y++) {
@@ -261,7 +262,7 @@ testRunner.controllerProvider.register('assessment', function ($scope, transFilt
 
           if (responseValue !== undefined || skipped !== undefined) {
             if (skipped) {
-              itemStatus = skipReason.includes('exceeded') ? 'imputed' : 'skipped';
+              itemStatus = (skipReason.value === 'exceeded') ? 'imputed' : 'skipped';
             } else {
               itemStatus = 'scored';
             }

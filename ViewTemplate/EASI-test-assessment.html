@@ -16,7 +16,7 @@
                     ng-required="group.groupSkipped" ng-change="skipReasonChanged(group)" name="skipReason">
                     <md-option value=""><em>Not selected</em></md-option>
                     <md-option ng-repeat="reason in groupDiscontinueReasons" ng-value="reason">
-                      [[reason]]
+                      [[reason.label|trans]]
                     </md-option>
                   </md-select>
                   <div ng-messages="skipForm.skipReason.$error" multiple md-auto-hide="false">

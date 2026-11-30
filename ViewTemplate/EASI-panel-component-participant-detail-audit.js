@@ -62,11 +62,9 @@ testRunner.component('participantDetailAudit', {
         return ""
       }
         if ($scope.session.status === 2) {
-          return transFilter("Submitted")
+          return ($scope.session.discontinued === 0) ? transFilter("Submitted") : transFilter("Discontinued")
         }
-        else if ($scope.session.status === 1) {
-          return transFilter("Discontinued")
-        } else {
+        else {
           return ""
         }
     }

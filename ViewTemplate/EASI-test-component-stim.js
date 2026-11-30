@@ -12,7 +12,7 @@ testRunner.component('stimCard', {
     $scope.dictionary = testRunner.R.dictionary;
     $scope.defaultdiscontinueLabel = $scope.dictionary.discontinue;
     $scope.discontinueLabel = null;
-    $scope.discontinueReason = "Item exceeded the child's ability";
+    $scope.discontinueReason = null;
     $scope.displayDiscontinueMessage = false;
     $scope.isRequired = false;
 

@@ -26,7 +26,7 @@ testRunner.component('participantDetailScores', {
   bindings: {
     participant: '=',
   },
-  controller: function controller($scope, sessions, scores, $window, auth, $timeout) {
+  controller: function controller($scope, sessions, scores, $window, transFilter, auth, $timeout) {
     $scope.participant = null;
 
     $scope.scoresCollection = [];
@@ -126,7 +126,7 @@ testRunner.component('participantDetailScores', {
       $scope.maxTestIteration = await sessions.fetchSessionMaxIteration($scope.participant.id);
       if ($scope.maxTestIteration > 0) {
         for (let i = 1; i <= $scope.maxTestIteration; i++) {
-          $scope.testSessionIterations.push({ label: `Retest ${i}`, value: i.toString() });
+          $scope.testSessionIterations.push({ label: transFilter('retest_num', { num: i }), value: i.toString() });
         }
       }
       $scope.$applyAsync();
