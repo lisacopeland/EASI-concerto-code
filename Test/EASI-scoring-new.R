@@ -342,11 +342,6 @@ runScoring <- function(responses, items, settings) {
 
     scoreRange <- getScoreRange(scorableResponses, items)
     newMeasure <- getMeasure(scorableResponses, items, scoreRange)
-
-    concerto.log("from newMeasure: ")
-    concerto.log(
-      jsonlite::toJSON(newMeasure, pretty = TRUE, auto_unbox = TRUE)
-    )
     if (is.null(newMeasure) || is.null(newMeasure$currentEstimate)) {
       scores <- list()
       scores[["error"]] <- "Measure calculation failed"

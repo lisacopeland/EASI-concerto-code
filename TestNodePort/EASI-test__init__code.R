@@ -1,3 +1,3 @@
 concerto$globals$easi <<- list(
-  lib=lib
+  lib=lib, responsesLib=responsesLib
 )

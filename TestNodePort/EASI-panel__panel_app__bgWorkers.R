@@ -994,7 +994,8 @@ fetchParticipantsInternal <- function(query, filters) {
   if (!is.list(admin)) {
     return(NULL)
   }
-
+  # result <- concerto$globals$easi$responsesLib$hello()
+  # concerto.log(result, "from Hello!")
   validColumns <- c(
     id = "p.id",
     initials = "p.initials",

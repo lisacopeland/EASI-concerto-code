@@ -26,7 +26,7 @@ testRunner.component('participantDetailScores', {
   bindings: {
     participant: '=',
   },
-  controller: function controller($scope, sessions, scores, $window, transFilter, auth, $timeout) {
+  controller: function controller($scope, sessions, scores, $window, transFilter, $timeout) {
     $scope.participant = null;
 
     $scope.scoresCollection = [];
@@ -45,9 +45,11 @@ testRunner.component('participantDetailScores', {
     $scope.displayEmpty = true;
     $scope.selectedTestIteration = '0';
     $scope.maxTestIteration = 0;
+    $scope.initialIteration = transFilter('panel_initial_session');
+    $scope.allIterations = transFilter('panel_all_sessions');
     $scope.testSessionIterations = [
-      { label: 'Initial', value: '0' },
-      { label: 'All', value: '*' },
+      { label: $scope.initialIteration, value: '0' },
+      { label: $scope.allIterations, value: '*' },
     ];
     $scope.ratingOrder = [
       {
@@ -126,7 +128,8 @@ testRunner.component('participantDetailScores', {
       $scope.maxTestIteration = await sessions.fetchSessionMaxIteration($scope.participant.id);
       if ($scope.maxTestIteration > 0) {
         for (let i = 1; i <= $scope.maxTestIteration; i++) {
-          $scope.testSessionIterations.push({ label: transFilter('retest_num', { num: i }), value: i.toString() });
+          const iterationLabel = transFilter('panel_retest_session', { value: i });
+          $scope.testSessionIterations.push({ label: iterationLabel, value: i });
         }
       }
       $scope.$applyAsync();
@@ -320,7 +323,7 @@ testRunner.component('participantDetailScores', {
     $scope.fetchScores = function () {
       $scope.ongoingFetchesNum++;
       scores.fetch($scope.query).then((response) => {
-        $scope.allTests = response.tests;      
+        $scope.allTests = response.tests;
         $scope.scoresCollection = response.collection;
         $scope.scoreObjects = scores.buildScoresObjectArray(response.collection, response.tests);
         $scope.reactivityCollection = response.reactivityCollection;

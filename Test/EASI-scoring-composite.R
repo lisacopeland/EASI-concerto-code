@@ -241,16 +241,7 @@ updateScoreTable <- function(participant_id, scores, sessionIds) {
 
 # you get settings, participant_id
 
-concerto.log("here are the settings")
-concerto.log(
-  jsonlite::toJSON(settings, pretty = TRUE, auto_unbox = TRUE)
-)
-
 responses <- getResponses(participant_id, settings$testIteration, settings)
-concerto.log("responses:")
-concerto.log(
-  jsonlite::toJSON(responses, pretty = TRUE, auto_unbox = TRUE)
-)
 requiredTests <- c("PRFD", "PRP", "PRS")
 
 if (
@@ -280,11 +271,6 @@ for (i in seq_len(nrow(settingsNew))) {
 items <- getTests()
 
 scores <- calcScores(responses, items, settings)
-
-concerto.log("got scores")
-concerto.log(
-  jsonlite::toJSON(scores, pretty = TRUE, auto_unbox = TRUE)
-)
 
 sessionIds <- tapply(
     responses$session_id,

@@ -96,9 +96,6 @@ WHERE (minParticipantMonths<='{{months}}' OR minParticipantMonths IS NULL) AND
       settings$scoreSettings[[i]] <- row
     }
   }
-concerto.log(
-  jsonlite::toJSON(settings, pretty = TRUE, auto_unbox = TRUE)
-)
   settings
 }
 
@@ -113,7 +110,6 @@ if (is.null(items) || nrow(items) == 0) {
 
   scoringModuleName <- paste0("EASI-scoring-", settings$scoringalgo)
 
-concerto.log(paste0("scoring module", scoringModuleName))
   scoringResult <- concerto.test.run(scoringModuleName, list(
     items = items,
     responses = responses,

@@ -1,5 +1,6 @@
 concerto.log("Hi from response processing")
-
+  result <- concerto$globals$easi$responsesLib$hello()
+  concerto.log(result, "from Hello!")
 getItemResponseLabel <- function(item, itemResponse) {
   if (!is.null(itemResponse$skipped) && itemResponse$skipped == "1") {
     value <- 0
@@ -267,6 +268,7 @@ serializedSkipReason <- if (is.null(skipReason) || identical(skipReason, "")) {
 }
 
 createSql <- function(response, selectedItems, test, session, settings, responseTable) {
+
   responseList <- createResponseList(response$itemResponses, selectedItems, settings$ageExcludedItemIds)
 
   insertSql <- concerto.table.insertParams(

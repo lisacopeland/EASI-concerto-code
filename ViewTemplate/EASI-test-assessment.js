@@ -336,8 +336,11 @@ testRunner.controllerProvider.register('assessment', function ($scope, transFilt
   // ensures that numbers are sequential. If this is a praxis test, make stimIds
   // 1B, 2B, 1F, 2F, etc
 
-  $scope.getStimLabel = function (stimulusOrder, trait, type) {
+  $scope.getStimLabel = function (stimulusOrder, trait, type, hideGroup) {
     if ($scope.test.code !== 'SR' && $scope.test.code !== 'PC' && type === 'reactivity') {
+      return '';
+    }
+    if (hideGroup) {
       return '';
     }
     if ($scope.test.compositeGroup !== 'PRAXIS') {
@@ -388,7 +391,7 @@ testRunner.controllerProvider.register('assessment', function ($scope, transFilt
         }
         matchingStimulus = {
           stimulusId: curr.stimulusId,
-          stimulusLabel: $scope.getStimLabel(stimulusOrder, curr.trait, curr.type),
+          stimulusLabel: $scope.getStimLabel(stimulusOrder, curr.trait, curr.type, curr.hideGroup),
           stimulousStemTrans: curr.stem_trans,
           stimulusCanSkip: curr.skippable === 1,
           canDiscontinue: $scope.test.canDiscontinue,
@@ -398,7 +401,10 @@ testRunner.controllerProvider.register('assessment', function ($scope, transFilt
           items: [],
         };
         matchingGroup.stimuli.push(matchingStimulus);
-        stimulusOrder++;
+        if (!curr.hideGroup) {
+          stimulusOrder++;
+        }
+
       } else {
         if (zeroDisablesRemaining) {
           $scope.setOptionsDisabled(sourceValue, curr);
@@ -415,9 +421,6 @@ testRunner.controllerProvider.register('assessment', function ($scope, transFilt
       // This means check the value and set the correct items to disabled following this one
       if (zeroDisablesRemaining) {
         sourceValue = curr?.value;
-        // if (curr?.value === 0) {
-        // zeroDisablesRemaining = true;
-        // }
       }
 
       return acc;

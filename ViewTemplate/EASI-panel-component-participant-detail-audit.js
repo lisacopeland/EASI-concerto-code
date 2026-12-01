@@ -14,7 +14,7 @@ testRunner.component('participantDetailAudit', {
     $scope.initial = true;
     $scope.initialIteration = transFilter('panel_initial_session');
     $scope.allIterations = transFilter('panel_all_sessions');
-    
+
     $scope.ongoingFetchesNum = 0;
     $scope.expandables = {
       responses: true,
@@ -34,9 +34,8 @@ testRunner.component('participantDetailAudit', {
       $scope.maxTestIteration = await sessions.fetchSessionMaxIteration($scope.participant.id);
       if ($scope.maxTestIteration > 0) {
         for (let i = 1; i <= $scope.maxTestIteration; i++) {
-          const iterationLabel = transFilter('panel_retest_session', { value: i }) 
+          const iterationLabel = transFilter('panel_retest_session', { value: i });
           $scope.testSessionIterations.push({ label: iterationLabel, value: i });
-          // $scope.testSessionIterations.push({ label: `Retest ${i}`, value: i });
         }
       }
       if ($routeParams.action) {
@@ -50,43 +49,42 @@ testRunner.component('participantDetailAudit', {
         $scope.selectedSessionFullId = null;
         $scope.refreshSessions();
       }
-
     };
 
     let getSession = function (fullId) {
       return $scope.sessions.find((session) => session.fullId === fullId);
     };
 
-    $scope.getStatusLabel = function() {
+    $scope.getStatusLabel = function () {
       if ($scope.session === undefined || $scope.session === null) {
-        return ""
+        return '';
       }
-        if ($scope.session.status === 2) {
-          return ($scope.session.discontinued === 0) ? transFilter("Submitted") : transFilter("Discontinued")
-        }
-        else {
-          return ""
-        }
-    }
-    
-    $scope.getSkippedLabel = function(skipped) {
-      if (skipped) {
-        return transFilter("Skipped")
+      if ($scope.session.status === 2) {
+        return $scope.session.discontinued === 0
+          ? transFilter('Submitted')
+          : transFilter('Discontinued');
       } else {
-        return transFilter("Not Skipped")
+        return '';
       }
-        
-    }
+    };
+
+    $scope.getSkippedLabel = function (skipped) {
+      if (skipped) {
+        return transFilter('Skipped');
+      } else {
+        return transFilter('Not Skipped');
+      }
+    };
 
     // for populating the session selector
     // TODO: status should be described better
     $scope.refreshSessions = function () {
-          $scope.session = null;
-          $scope.scores = [];
-          $scope.responses = [];
-          
-          $scope.$applyAsync();
-        
+      $scope.session = null;
+      $scope.scores = [];
+      $scope.responses = [];
+
+      $scope.$applyAsync();
+
       return sessions
         .fetch({
           order: '-timeFinished',
@@ -96,8 +94,8 @@ testRunner.component('participantDetailAudit', {
           testIteration: $scope.selectedTestIteration, // for all sessions, 0 for initial, or a number
         })
         .then((response) => {
-          $scope.sessions = response.collection
-          });
+          $scope.sessions = response.collection;
+        });
     };
 
     // Called when the user makes a selection from the testSession dropdown
@@ -130,9 +128,7 @@ testRunner.component('participantDetailAudit', {
         .then((response) => {
           $scope.scores = response.collection;
           $scope.scoreObjects = scores.buildScoresObjectArray(response.collection);
-          
-          
-          
+
           $scope.$apply();
         });
     };

@@ -19,9 +19,10 @@
                   {{reason.label|trans}}
                 </md-option>
               </md-select>
+              <div class="hint">{{"test_skipitem_hint" | trans}}</div>
               <div ng-messages="stimForm.skipReason.$error" multiple md-auto-hide="false">
                 <div ng-message="required">
-                  {{skip_reason_error|trans}}
+                  {{"skip_reason_error"|trans}}
                 </div>
               </div>
             </md-input-container>

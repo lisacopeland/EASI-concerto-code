@@ -1,5 +1,5 @@
 concerto$globals$easi <<- list(
-  lib = lib
+  lib = lib, responsesLib = responsesLib
 )
 
 htmlTransCol = lib$getTransCol("EASI_content", "html", language)
