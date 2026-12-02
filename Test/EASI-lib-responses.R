@@ -1,8 +1,326 @@
-
 hello <- function() {
-  return("Hello from responsesLib")
+  "Hello from responsesLib"
+}
+
+getItemResponse <- function(item, itemResponses) {
+  if (length(itemResponses) > 0) {
+    for (i in seq_along(itemResponses)) {
+      if (itemResponses[[i]]$item_id == item$id) {
+        return(itemResponses[[i]])
+      }
+    }
+  }
+
+  NULL
+}
+
+getDefaultMapScore <- function(item, itemResponse) {
+  score <- NA
+  value <- getItemResponseScorableValue(item, itemResponse)
+  if (!is.null(value)) {
+    score <- as.numeric(value)
+  }
+  for (i in 1:5) {
+    valueProp <- paste0("optionValue", i)
+    scoreProp <- paste0("optionScore", i)
+    if (!is.na(item[[valueProp]]) && !is.null(value)) {
+      if (item[[valueProp]] == value) {
+        return(item[[scoreProp]])
+      }
+    } else {
+      break
+    }
+  }
+
+  score
+}
+
+getReactivityItemScoringResult <- function(item, itemResponse) {
+  if (!is.null(itemResponse$skipped) && (itemResponse$skipped == "1")) {
+    return(list(
+      score = NA,
+      value = NA,
+      label = itemResponse$skipReason,
+      scoreStatus = "not scored"
+    ))
+  }
+
+  responseValue <- itemResponse$value
+  score <- NA
+
+  value <- jsonlite::toJSON(
+    responseValue,
+    auto_unbox = TRUE
+  )
+  list(
+    score = score,
+    value = as.character(value),
+    label = NA,
+    scoreStatus = "scored"
+  )
+}
+
+getSubtractScorableValue <- function(item, itemResponse) {
+  if (is.null(itemResponse$value)) {
+    return(NULL)
+  }
+  as.numeric(itemResponse$value[1]) - as.numeric(itemResponse$value[2])
+}
+
+getSubtractSerializableValue <- function(item, itemResponse) {
+  if (is.null(itemResponse$value)) {
+    return(NULL)
+  }
+  toJSON(c(as.numeric(itemResponse$value[1]), as.numeric(itemResponse$value[2])))
+}
+
+# gets single numeric representation of response value
+getItemResponseScorableValue <- function(item, itemResponse) {
+  if (
+    (!is.null(itemResponse$skipped) &&
+      itemResponse$skipped == "1") &&
+      (identical(itemResponse$skipReason$value, "exceeded"))
+  ) {
+    return(0)
+  }
+  switch(item$type,
+    subtract = getSubtractScorableValue(item, itemResponse),
+    itemResponse$value
+  )
+}
+
+getItemResponseLabel <- function(item, itemResponse) {
+  if (!is.null(itemResponse$skipped) && itemResponse$skipped == "1") {
+    value <- 0
+  } else {
+    value <- getItemResponseScorableValue(item, itemResponse)
+  }
+
+  if (is.null(value)) {
+    return(NA_real_)
+  }
+
+  for (i in 1:5) {
+    valueProp <- paste0("optionValue", i)
+    labelProp <- paste0("optionLabel", i)
+
+    if (is.na(item[[valueProp]])) {
+      break
+    }
+
+    if (item[[valueProp]] == value) {
+      if (!is.null(item[[labelProp]])) {
+        return(item[[labelProp]])
+      } else {
+        return(NA_real_)
+      }
+    }
+  }
+
+  NA_real_
+}
+
+getRangeTypeScore <- function(item, itemResponse) {
+  score <- NA
+  responseValue <- getItemResponseScorableValue(item, itemResponse)
+  if (!is.null(responseValue)) {
+    responseValue <- as.numeric(responseValue)
+  }
+
+  if (!is.null(responseValue)) {
+    for (i in 1:5) {
+      valueProp <- paste0("optionValue", i)
+      scoreProp <- paste0("optionScore", i)
+      rangeStart <- as.numeric(item[[valueProp]])
+      rangeScore <- as.numeric(item[[scoreProp]])
+      if (i == 1 && is.na(rangeStart) && !is.na(rangeScore)) {
+        score <- rangeScore
+      }
+      if (!is.na(rangeStart) && responseValue >= rangeStart) {
+        score <- rangeScore
+      }
+    }
+  }
+
+  score
+}
+
+getItemScore <- function(item, itemResponse) {
+  if (is.na(item$scoreMapType)) {
+    newScore <- getDefaultMapScore(item, itemResponse)
+    return(newScore)
+  }
+
+  switch(item$scoreMapType,
+    range = getRangeTypeScore(item, itemResponse),
+    getDefaultMapScore(item, itemResponse)
+  )
+}
+
+getItemScoringResult <- function(item, itemResponse) {
+  if (is.null(itemResponse)) {
+    return(list(
+      score = NA_real_,
+      value = NA_real_,
+      label = NA_real_,
+      scoreStatus = "not scored"
+    ))
+  }
+
+  if (!is.null(itemResponse$skipped) && (itemResponse$skipped == "1")) {
+    if (identical(itemResponse$skipReason$value, "exceeded")) {
+      label <- getItemResponseLabel(item, itemResponse)
+      return(list(
+        score = 0,
+        value = 0,
+        label = label,
+        scoreStatus = "imputed"
+      ))
+    } else {
+      return(list(
+        score = NA_real_,
+        value = NA_real_,
+        label = NA_real_,
+        scoreStatus = "skipped"
+      ))
+    }
+  }
+
+  score <- getItemScore(item, itemResponse)
+  label <- getItemResponseLabel(item, itemResponse)
+  list(
+    score = score,
+    value = itemResponse$value,
+    scoreStatus = "scored",
+    label = label
+  )
+}
+
+createResponseList <- function(itemResponses, items, ageExcludedItemIds = NULL) {
+  responseList <- vector("list", nrow(items))
+  for (i in seq_len(nrow(items))) {
+    item <- items[i, ]
+
+    if (item$id %in% ageExcludedItemIds) {
+      responseList[[i]] <- data.frame(
+        # item is age excluded
+        item = item,
+        item_id = item$id,
+        trait = item$trait,
+        value = 0,
+        score = 0,
+        label = "",
+        skipped = 0,
+        skipReason = "",
+        scoreStatus = "imputed"
+      )
+    } else {
+      itemResponse <- getItemResponse(item, itemResponses)
+
+      if (!is.null(itemResponse)) {
+        if (item$type != "reactivity") {
+          scoringResult <- getItemScoringResult(item, itemResponse)
+        } else {
+          scoringResult <- getReactivityItemScoringResult(item, itemResponse)
+        }
+
+
+        skipReason <- itemResponse$skipReason
+        skipStr <- "0"
+        if ((!is.null(itemResponse$skipped) && itemResponse$skipped == "1")) {
+          skipStr <- "1"
+        }
+
+        serializedSkipReason <- if (is.null(skipReason) || identical(skipReason, "")) {
+          NA_character_
+        } else {
+          as.character(jsonlite::toJSON(skipReason, auto_unbox = TRUE))
+        }
+        serializedValue <- if (item$type == "subtract") {
+          getSubtractSerializableValue(item, itemResponse)
+        } else {
+          scoringResult$value
+        }
+
+        concerto.log(paste0(
+          "item_id=", item$id,
+          "; value =", serializedValue,
+          "; score =", scoringResult$score,
+          "; label =", scoringResult$label,
+          "; skipped =", itemResponse$skipped,
+          "; skipReason =", serializedSkipReason,
+          "; scoreStatus ", scoringResult$scoreStatus
+        ))
+        responseList[[i]] <- data.frame(
+          item_id = item$id,
+          trait = item$trait,
+          value = serializedValue,
+          score = scoringResult$score,
+          label = scoringResult$label,
+          skipped = skipStr,
+          skipReason = serializedSkipReason,
+          scoreStatus = scoringResult$scoreStatus
+        )
+      }
+    }
+  }
+  do.call(rbind, responseList)
+}
+
+createSql <- function(responseList, sessionId, timeTaken, responseTable, submitted) {
+  insertSql <- concerto.table.insertParams(
+    paste0(
+      "INSERT INTO {{responseTable}} ",
+      "(session_id, item_id, label, value, score, timeTaken, ",
+      "trait, timeCreated, submitted, skipped, skipReason, scoreStatus) VALUES "
+    ),
+    list(responseTable = responseTable)
+  )
+  responseSqlArray <- character(nrow(responseList))
+  for (i in seq_len(nrow(responseList))) {
+    processedResponse <- responseList[i, , drop = FALSE]
+
+    responseSql <- paste0(
+      "('{{session_id}}', '{{item_id}}', ",
+      "IF('{{label}}'='', NULL, '{{label}}'), ",
+      "IF('{{value}}'='', NULL, '{{value}}'), ",
+      "IF('{{score}}'='', NULL, '{{score}}'), ",
+      "'{{timeTaken}}', '{{trait}}', NOW(), ",
+      "'{{submitted}}', '{{skipped}}', ",
+      "NULLIF('{{skipReason}}', ''), ",
+      "'{{scoreStatus}}')"
+    )
+
+    responseSqlArray[i] <- concerto.table.insertParams(
+      responseSql,
+      list(
+        session_id = sessionId,
+        item_id = processedResponse$item_id[[1]],
+        value = processedResponse$value[[1]],
+        score = processedResponse$score[[1]],
+        label = processedResponse$label[[1]],
+        timeTaken = timeTaken,
+        trait = processedResponse$trait[[1]],
+        submitted = submitted,
+        skipped = processedResponse$skipped[[1]],
+        skipReason = if (is.na(processedResponse$skipReason[[1]])) {
+          ""
+        } else {
+          processedResponse$skipReason[[1]]
+        },
+        scoreStatus = processedResponse$scoreStatus[[1]]
+      )
+    )
+  }
+
+  paste0(
+    insertSql,
+    paste(responseSqlArray, collapse = ",")
+  )
 }
 
 responsesLib <- list(
+  createResponseList = createResponseList,
+  createSql = createSql,
   hello = hello
 )

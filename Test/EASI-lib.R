@@ -8,10 +8,8 @@ getTableColumns <- function(table) {
       "SHOW COLUMNS FROM `{{table}}`",
       list(table = table)
     )
-
     transColumnCache[[table]] <<- cols$Field
   }
-
   transColumnCache[[table]]
 }
 
@@ -21,11 +19,10 @@ getTranslationDictionary <- function() {
       "SELECT * FROM EASI_translation_dictionary"
     )
   }
-
   translationDictionaryCache
 }
 
-isValid = function(value) {
+isValid <- function(value) {
   !is.null(value) &&
     length(value) > 0 &&
     !is.na(value) &&
@@ -43,7 +40,6 @@ getParticipantMonths <- function(dateOfBirth, assessmentDate) {
 getAgeYears <- function(dateOfBirth, assessmentDate) {
   dateOfBirth <- as.Date(dateOfBirth)
   assessmentDate <- as.Date(assessmentDate)
-
   round(
     as.numeric(assessmentDate - dateOfBirth) / 365.25,
     3
@@ -61,17 +57,12 @@ getSettings <- function(test, participantId, participantMonths, ageInYears) {
     childsAge = ageInYears
   )
 
-  # default settings
-  # if (is.na(settings$itemsperpage)) {
-  #  settings$itemsperpage <- nrow(items)
-  # }
-
   settingsTable <- paste0(test$code, "_settings")
   extraSettings <- concerto.table.query(
     "
-SELECT * FROM {{settingsTable}}
-WHERE (minParticipantMonths<='{{months}}' OR minParticipantMonths IS NULL) AND
-(maxParticipantMonths>='{{months}}' OR maxParticipantMonths IS NULL)",
+    SELECT * FROM {{settingsTable}}
+    WHERE (minParticipantMonths<='{{months}}' OR minParticipantMonths IS NULL) AND
+    (maxParticipantMonths>='{{months}}' OR maxParticipantMonths IS NULL)",
     list(settingsTable = settingsTable, months = participantMonths)
   )
 
@@ -85,8 +76,6 @@ WHERE (minParticipantMonths<='{{months}}' OR minParticipantMonths IS NULL) AND
       "SELECT * FROM {{settingsTableNew}}",
       list(settingsTableNew = settingsTableNew)
     )
-
-
     settings$scoreSettings <- list()
 
     for (i in seq_len(nrow(extraSettingsNew))) {
@@ -99,23 +88,32 @@ WHERE (minParticipantMonths<='{{months}}' OR minParticipantMonths IS NULL) AND
   settings
 }
 
+getAgeFilteredItems <- function(childsAge, items) {
+  isAgeApplicable <-
+    (is.na(items$minimumAge) | items$minimumAge <= childsAge) &
+      (is.na(items$maximumAge) | items$maximumAge >= childsAge)
+
+  list(
+    selectedItems = items[isAgeApplicable, , drop = FALSE],
+    ageExcludedItemIds = items$id[!isAgeApplicable]
+  )
+}
+
 calcScores <- function(responses, items, settings) {
-if (is.null(responses) || nrow(responses) == 0) {
-  stop("calcScores: no responses found")
-}
+  if (is.null(responses) || nrow(responses) == 0) {
+    stop("calcScores: no responses found")
+  }
 
-if (is.null(items) || nrow(items) == 0) {
-  stop("calcScores: no test items found")
-}
-
+  if (is.null(items) || nrow(items) == 0) {
+    stop("calcScores: no test items found")
+  }
   scoringModuleName <- paste0("EASI-scoring-", settings$scoringalgo)
-
   scoringResult <- concerto.test.run(scoringModuleName, list(
     items = items,
     responses = responses,
     settings = settings
   ))
-  scores <- scoringResult$scores
+  scoringResult$scores
 }
 
 updateScoreTable <- function(testCode, sessionId, participantId, scores) {
@@ -146,6 +144,7 @@ lib <- list(
   getAgeYears = getAgeYears,
   calcScores = calcScores,
   isValid = isValid,
+  getAgeFilteredItems = getAgeFilteredItems,
   updateScoreTable = updateScoreTable,
   getPropName = function(trait, name, includeTraitInScoreName = FALSE) {
     if (isValid(trait) && includeTraitInScoreName) {
@@ -181,12 +180,10 @@ lib <- list(
       scoreableItems$test,
       scoreableItems$id
     )
-
-scoreableResponses <- scoringResponses[
-  responseKeys %in% itemKeys &
-    scoringResponses$scoreStatus %in% c("scored", "imputed"),
-]
-
+    scoreableResponses <- scoringResponses[
+      responseKeys %in% itemKeys &
+        scoringResponses$scoreStatus %in% c("scored", "imputed"),
+    ]
     scoreableResponses
   },
   translate = function(entryKey, languageCode) {
@@ -227,7 +224,7 @@ scoreableResponses <- scoringResponses[
         tdf[, transColName] <- NA
       }
 
-      for (i in 1:nrow(tdf)) {
+      for (i in seq_len(nrow(tdf))) {
         row <- tdf[i, ]
         for (col in cols) {
           langColName <- paste0(col, "_", language)

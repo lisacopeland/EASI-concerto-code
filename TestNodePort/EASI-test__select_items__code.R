@@ -111,20 +111,14 @@ if (page > maxPages) {
 
       selectedItems <- result$selectedItems
     } else {
-      # default linear algo
-      childsAge <- settings$childsAge
-      isAgeApplicable <-
-        (is.na(items$minimumAge) | items$minimumAge <= childsAge) &
-          (is.na(items$maximumAge) | items$maximumAge >= childsAge)
-      selectedItems <- items[isAgeApplicable, ]
-      settings$ageExcludedItemIds <- items$id[!isAgeApplicable]
+      ageFilteredItems <- concerto$globals$easi$lib$getAgeFilteredItems(settings$childsAge, items)
+      settings$ageExcludedItemIds <- ageFilteredItems$ageExcludedItemIds
+      selectedItems <- ageFilteredItems$selectedItems
     }
 
     # safe items
     safeSelectedItems <- makeItemsSafe(selectedItems)
     safeSelectedItems <- assignResponses(safeSelectedItems, responses)
- 
-
-safeSelectedItems
+    safeSelectedItems
   }
 }
