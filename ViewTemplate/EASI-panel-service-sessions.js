@@ -19,6 +19,10 @@ testRunner.service('sessions', function (api, $rootScope, $mdDialog, $location, 
     return api.action('fetchSessionResponses', query, false);
   };
 
+  this.processRows = function (rows) {
+    return api.action('processSessionRows', { rows: rows }, false);
+  };
+
   this.delete = function (sessions) {
     let ids = {};
     if (!Array.isArray(sessions)) {
@@ -59,7 +63,7 @@ testRunner.service('sessions', function (api, $rootScope, $mdDialog, $location, 
   };
 
   this.add = function (session) {
-  console.log('hi from the sessionService Add - ', session);
+    console.log('hi from the sessionService Add - ', session);
     return api
       .action('addSession', {
         session: session,

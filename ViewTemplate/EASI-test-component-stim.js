@@ -66,9 +66,14 @@ testRunner.component('stimCard', {
       for (let y = 0; y < $scope.stimulus.items.length; y++) {
         let item = $scope.stimulus.items[y];
         item.skipped = true;
-        item.skipReason = $scope.stimulus.stimulusSkipReason;
+        item.skipReason = {
+          label: $scope.stimulus.stimulusSkipReason.label,
+          value: $scope.stimulus.stimulusSkipReason.value
+        };
       }
     };
+
+
 
     $scope.openDiscontinueDialog = async function () {
       try {
@@ -89,7 +94,8 @@ testRunner.component('stimCard', {
     };
 
     this.$onInit = function () {
-      $scope.discontinueLabel = getdiscontinueLabel($scope.item);
+      console.log('stim: ', $scope.stimulus);
+      $scope.discontinueLabel = getdiscontinueLabel();
     };
 
     this.$onChanges = function () {

@@ -121,7 +121,7 @@ getItemResponseLabel <- function(item, itemResponse) {
 }
 
 getRangeTypeScore <- function(item, itemResponse) {
-  score <- NA
+  score <- NA 
   responseValue <- getItemResponseScorableValue(item, itemResponse)
   if (!is.null(responseValue)) {
     responseValue <- as.numeric(responseValue)
@@ -279,7 +279,7 @@ createSql <- function(responseList, sessionId, timeTaken, responseTable, submitt
   responseSqlArray <- character(nrow(responseList))
   for (i in seq_len(nrow(responseList))) {
     processedResponse <- responseList[i, , drop = FALSE]
-
+    
     responseSql <- paste0(
       "('{{session_id}}', '{{item_id}}', ",
       "IF('{{label}}'='', NULL, '{{label}}'), ",
@@ -312,11 +312,11 @@ createSql <- function(responseList, sessionId, timeTaken, responseTable, submitt
       )
     )
   }
-
-  paste0(
+    paste0(
     insertSql,
     paste(responseSqlArray, collapse = ",")
   )
+
 }
 
 responsesLib <- list(

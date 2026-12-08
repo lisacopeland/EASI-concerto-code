@@ -10,6 +10,7 @@ if (response$buttonPressed == "next") {
 if (settings$cangoback == 1 && response$buttonPressed == "previous") {
   direction <- -1
 }
+
 submitted <- direction
 responseList <- concerto$globals$easi$responsesLib$createResponseList(response$itemResponses, selectedItems, settings$ageExcludedItemIds)
 insertSql <- concerto$globals$easi$responsesLib$createSql(responseList, session$id, response$timeTaken, responseTable, submitted)

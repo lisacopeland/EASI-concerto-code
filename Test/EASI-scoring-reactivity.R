@@ -1,18 +1,18 @@
 getReactivityResponses <- function(testCode, trait, participantId, testIteration, currentTest, sessionId) {
-  if (testCode == currentTest) {
-    sessionFilter <- paste0(
-      "s.id = '", sessionId, "'"
-    )
-  } else {
-    sessionFilter <- paste0(
-      "s.participant_id = '", participantId, "'",
-      " AND s.testIteration = '", testIteration, "'",
-      " AND s.status = 2"
-    )
-  }
+    if (testCode == currentTest) {
+        sessionFilter <- paste0(
+            "s.id = '", sessionId, "'"
+        )
+    } else {
+        sessionFilter <- paste0(
+            "s.participant_id = '", participantId, "'",
+            " AND s.testIteration = '", testIteration, "'",
+            " AND s.status = 2"
+        )
+    }
 
-  sql <- paste0(
-    "SELECT
+    sql <- paste0(
+        "SELECT
        r.id AS responseId,
        r.trait,
        r.value,
@@ -26,7 +26,7 @@ getReactivityResponses <- function(testCode, trait, participantId, testIteration
        ON r.session_id = s.id
      WHERE ", sessionFilter, "
        AND r.trait = '{{trait}}'"
-  )
+    )
 
     results <- concerto.table.query(
         sql,
@@ -81,7 +81,7 @@ getReactivityResponses <- function(testCode, trait, participantId, testIteration
 
 updateScoreTable <- function(participant_id, testIteration, ratings) {
     scoresTable <- paste0("reactivity", "_scores")
-    concerto.table.query("DELETE FROM {{scoresTable}} WHERE participant_id='{{participant_id}}' AND testIteration='{{testIteration}}'", list(scoresTable = scoresTable, participant_id = participant_id, testIteration=testIteration))
+    concerto.table.query("DELETE FROM {{scoresTable}} WHERE participant_id='{{participant_id}}' AND testIteration='{{testIteration}}'", list(scoresTable = scoresTable, participant_id = participant_id, testIteration = testIteration))
 
     if (is.list(ratings) && length(ratings) > 0) {
         insertSql <- concerto.table.insertParams("INSERT INTO {{scoresTable}} (trait, rating, testCode, timeCreated, participant_id, testIteration) VALUES ", list(scoresTable = scoresTable))
@@ -105,17 +105,17 @@ updateScoreTable <- function(participant_id, testIteration, ratings) {
 getRatingFromCounts <- function(strong, mild, thresholds) {
     concerto.log("hi from getRatingFromCounts")
     concerto.log(
-      jsonlite::toJSON(thresholds, pretty = TRUE, auto_unbox = TRUE)
+        jsonlite::toJSON(thresholds, pretty = TRUE, auto_unbox = TRUE)
     )
     total <- strong + mild
     concerto.log(total, "Total")
     isDefinite <-
         (!is.null(thresholds$definiteStrong) &&
             strong >= thresholds$definiteStrong) ||
-        (!is.null(thresholds$definiteMild) &&
-            mild >= thresholds$definiteMild) ||
-        (!is.null(thresholds$definiteTotal) &&
-            total >= thresholds$definiteTotal)
+            (!is.null(thresholds$definiteMild) &&
+                mild >= thresholds$definiteMild) ||
+            (!is.null(thresholds$definiteTotal) &&
+                total >= thresholds$definiteTotal)
 
     concerto.log(isDefinite, "isDefinite!")
     if (isDefinite) {
@@ -124,7 +124,7 @@ getRatingFromCounts <- function(strong, mild, thresholds) {
     }
 
     if (total > 0) {
-    concerto.log("returning possible, total > 0")
+        concerto.log("returning possible, total > 0")
         return("Possible")
     }
     concerto.log("returning none")
@@ -134,15 +134,15 @@ getRatingFromCounts <- function(strong, mild, thresholds) {
 getHypoRatingFromCounts <- function(possible, thresholds) {
     concerto.log("hi from getHypoRatingFromCounts")
     concerto.log(
-      jsonlite::toJSON(thresholds, pretty = TRUE, auto_unbox = TRUE)
+        jsonlite::toJSON(thresholds, pretty = TRUE, auto_unbox = TRUE)
     )
     isPossible <-
         (!is.null(thresholds$possibleTotal) &&
-        (possible >= thresholds$possibleTotal))
+            (possible >= thresholds$possibleTotal))
 
     if (isPossible) {
-       concerto.log("returning possible")
-       return("Possible")
+        concerto.log("returning possible")
+        return("Possible")
     }
     concerto.log("returning none")
     return("None")
@@ -154,7 +154,7 @@ getReactivityRating <- function(test, responses) {
     }
     concerto.log("hi from getReactivityRating")
     concerto.log(
-      jsonlite::toJSON(responses, pretty = TRUE, auto_unbox = TRUE)
+        jsonlite::toJSON(responses, pretty = TRUE, auto_unbox = TRUE)
     )
     firstResponse <- responses[[1]]
 
@@ -163,25 +163,23 @@ getReactivityRating <- function(test, responses) {
     construct <- test$construct
     if (!firstResponse$administered) {
         return(list(
-        participantId = firstResponse$participantId,
-        testIteration = firstResponse$testIteration,
-        testCode = testCode,
-        trait = trait,
-        rating = "Not Administered"
-    ))
-    } 
-    
+            participantId = firstResponse$participantId,
+            testIteration = firstResponse$testIteration,
+            testCode = testCode,
+            trait = trait,
+            rating = "Not Administered"
+        ))
+    }
+
     if (construct == "Hyperreactivity") {
-    
- if (isTRUE(settings$discontinued == 1) &&
-      isTRUE(construct == settings$discontinueReason)) {
-         rating <- "Definite"      
-      } else {
-         strongTotal <- sum(sapply(responses, function(r) r$strong))
-         mildTotal <- sum(sapply(responses, function(r) r$mild))
-         rating <- getRatingFromCounts(strongTotal, mildTotal, test)
-      }
-      
+        if (isTRUE(settings$discontinued == 1) &&
+            isTRUE("hyperreactivity" == settings$discontinueReason$value)) {
+            rating <- "Definite"
+        } else {
+            strongTotal <- sum(sapply(responses, function(r) r$strong))
+            mildTotal <- sum(sapply(responses, function(r) r$mild))
+            rating <- getRatingFromCounts(strongTotal, mildTotal, test)
+        }
     } else {
         possibleTotal <- sum(sapply(responses, function(r) r$possible))
         rating <- getHypoRatingFromCounts(possibleTotal, test)
@@ -198,44 +196,43 @@ getReactivityRating <- function(test, responses) {
 
 getOverallReactivityRating <- function(traitRatings) {
     firstResponse <- traitRatings[[1]]
-  ratings <- sapply(traitRatings, function(r) r$rating)
- 
-  if (any(ratings == "Definite")) {
-      return(list(
-        participantId = firstResponse$participantId,
-        testIteration = firstResponse$testIteration,
-        testCode = NULL,
-        trait = trait,
-        rating = "Definite"
-    ))
-  }
+    ratings <- sapply(traitRatings, function(r) r$rating)
 
-  if (any(ratings == "Possible")) {
-      return(list(
-        participantId = firstResponse$participantId,
-        testIteration = firstResponse$testIteration,
-        testCode = NULL,
-        trait = trait,
-        rating = "Possible"
-    ))
-  }
-  if (any(ratings == "None")) {
-    return(list(
-        participantId = firstResponse$participantId,
-        testIteration = firstResponse$testIteration,
-        testCode = NULL,
-        trait = trait,
-        rating = "None"
-    ))
-    }
+    if (any(ratings == "Definite")) {
         return(list(
+            participantId = firstResponse$participantId,
+            testIteration = firstResponse$testIteration,
+            testCode = NULL,
+            trait = trait,
+            rating = "Definite"
+        ))
+    }
+
+    if (any(ratings == "Possible")) {
+        return(list(
+            participantId = firstResponse$participantId,
+            testIteration = firstResponse$testIteration,
+            testCode = NULL,
+            trait = trait,
+            rating = "Possible"
+        ))
+    }
+    if (any(ratings == "None")) {
+        return(list(
+            participantId = firstResponse$participantId,
+            testIteration = firstResponse$testIteration,
+            testCode = NULL,
+            trait = trait,
+            rating = "None"
+        ))
+    }
+    return(list(
         participantId = firstResponse$participantId,
         testIteration = firstResponse$testIteration,
         testCode = NULL,
         trait = trait,
         rating = "Not Administered"
     ))
-    
 }
 
 # you get settings, participant_id
@@ -250,7 +247,7 @@ reactivityTests <- list(
     list(testCode = "TPS", trait = "Tactile hyperreactivity", construct = "Hyperreactivity", definiteStrong = 1, definiteMild = 3),
     list(testCode = "TPD", trait = "Tactile hyperreactivity", construct = "Hyperreactivity", definiteStrong = 1, definiteMild = 4),
     list(testCode = "TPO", trait = "Tactile hyperreactivity", construct = "Hyperreactivity", definiteStrong = 1, definiteMild = 4),
-    list(testCode = "SR", trait = "Tactile hyperreactivity",  construct = "Hyperreactivity", definiteStrong = 1, definiteMild = 2),
+    list(testCode = "SR", trait = "Tactile hyperreactivity", construct = "Hyperreactivity", definiteStrong = 1, definiteMild = 2),
     list(testCode = "AL", trait = "Auditory hyperreactivity", construct = "Hyperreactivity", definiteStrong = 1, definiteMild = 4),
     list(testCode = "SR", trait = "Auditory hyperreactivity", construct = "Hyperreactivity", definiteStrong = 1, definiteMild = 2),
     list(testCode = "SR", trait = "Gravitational hyperreactivity", construct = "Hyperreactivity", definiteStrong = 1, definiteMild = 3),
@@ -264,23 +261,22 @@ reactivityTests <- list(
 
 ratings <- list()
 
-#TODO: you need to use settings values for the test you just finished
+# TODO: you need to use settings values for the test you just finished
 
 for (test in reactivityTests) {
     responses <- getReactivityResponses(
         test$testCode,
         test$trait,
         participant_id,
-        settings$testIteration, 
+        settings$testIteration,
         settings$testCode,
         settings$sessionId
     )
 
     rating <- getReactivityRating(test, responses)
-    
+
 
     if (!is.null(rating)) {
-        #concerto.log(paste0("Rating for ", test$testCode, test$trait, " is ", rating$rating))
         ratings[[length(ratings) + 1]] <- rating
     } else {
         concerto.log(paste0("Didnt get a rating for ", test$testCode, test$trait))
@@ -295,13 +291,12 @@ ratingsByTrait <- split(
 overallRatings <- list()
 
 for (trait in names(ratingsByTrait)) {
-    # concerto.log(paste0("Calculating overall rating for: ", trait))
     traitRatings <- ratingsByTrait[[trait]]
 
     overallRating <- getOverallReactivityRating(traitRatings)
 
     if (!is.null(overallRating)) {
-      ratings[[length(ratings) + 1]] <- overallRating
+        ratings[[length(ratings) + 1]] <- overallRating
     }
 }
 

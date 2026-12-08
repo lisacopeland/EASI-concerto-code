@@ -35,7 +35,6 @@ getScorableItems <- function(responses, items, trait = NULL) {
 }
 
 getScoreRange <- function(responses, items) {
-  # rawScore <- sum(responses$score)
   rawScore <- 0
   minimumScore <- 0
   maximumScore <- 0
@@ -46,6 +45,10 @@ getScoreRange <- function(responses, items) {
         items$test == responses$test[i], ,
       drop = FALSE
     ]
+        concerto.log(
+  jsonlite::toJSON(item, pretty = TRUE, auto_unbox = TRUE)
+)
+
 
     optionScores <- c(
       item$optionScore1,
@@ -54,8 +57,15 @@ getScoreRange <- function(responses, items) {
       item$optionScore4,
       item$optionScore5
     )
+    concerto.log(
+  jsonlite::toJSON(optionScores, pretty = TRUE, auto_unbox = TRUE)
+)
+    
     itemWeight <- item$itemWeighting[1]
-    rawScore <- rawScore + responses$score[i] * itemWeight    
+    concerto.log(item$itemWeighting[1], "itemWeighting")
+    rawScore <- rawScore + responses$score[i] * itemWeight 
+    concerto.log(responses$score[i], "score for this item")
+    concerto.log(rawScore, "rawScore in loop")   
     optionScores <- optionScores[!is.na(optionScores)]
 
     minimumScore <- minimumScore + min(optionScores) * itemWeight
@@ -66,6 +76,15 @@ getScoreRange <- function(responses, items) {
 
   isMinimumScore <- FALSE
   isMaximumScore <- FALSE
+
+concerto.log(list(
+  rawScore = rawScore,
+  minimumScore = minimumScore,
+  maximumScore = maximumScore,
+  rawScoreLength = length(rawScore),
+  minimumScoreLength = length(minimumScore),
+  maximumScoreLength = length(maximumScore)
+))
 
   if (rawScore == minimumScore) {
     adjustedScore <- minimumScore + 0.3

@@ -4,25 +4,29 @@
 			<md-tooltip>go back</md-tooltip>
 			<md-icon>arrow_back</md-icon>
 		</md-button>
-		<span>{{'panel_client_import'|trans}}</span>
+		<!-- 		<span>{{'panel_client_import'|trans}}</span> -->
+		<span>{{'Test Data Import'|trans}}</span>
 	</md-subheader>
 
 	<md-content class="layout-padding">
 		<div>
-			<p>
+        	<md-progress-linear md-mode="determinate" value="{{readProgress}}"></md-progress-linear>
+			<!-- 			<p>
 				{{'panel_client_import_instructions_p1'|trans}}
 			</p>
 			<md-button class="md-raised" ng-href="/files/csv/import.csv"><md-icon>download</md-icon> {{'panel_client_download_csv_template'|trans}}</md-button>
 			<p>
 				{{'panel_client_import_instructions_p2'|trans}}
 			</p>
-
+ -->
 			<md-button class="md-raised md-primary">
-				<md-icon>upload</md-icon> 
-				<span>{{'panel_client_import_csv'|trans}}</span>
+				<md-icon>upload</md-icon>
+				<!-- 				<span>{{'panel_client_import_csv'|trans}}</span> -->
+				<span>{{'Import test data'|trans}}</span>
 				<input type="file" ng-model="vals.file" name="file" id="file" ng-change="fileChanged()" ng-file>
 			</md-button>
 
+			<!--
 			<div style="margin-top: 1em; display: flex; gap: 0.5em; flex-direction: column; align-items: stretch;">
 				<msg ng-repeat="message in messages" type="warning">[[message]]</msg>
 			</div>
@@ -67,7 +71,7 @@
 				<li>
 					{{'panel_client_csv_format_auto_demographics_invite'|trans}}
 				</li>
-			</ul>		
+			</ul>		 -->
 		</div>
 	</md-content>
 </src>

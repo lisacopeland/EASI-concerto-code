@@ -994,8 +994,6 @@ fetchParticipantsInternal <- function(query, filters) {
   if (!is.list(admin)) {
     return(NULL)
   }
-  # result <- concerto$globals$easi$responsesLib$hello()
-  # concerto.log(result, "from Hello!")
   validColumns <- c(
     id = "p.id",
     initials = "p.initials",
@@ -1080,6 +1078,36 @@ fetchSingleParticipant <- function(id) {
   )
   if (nrow(participant) == 1) {
     as.list(participant)
+  } else {
+    NA
+  }
+}
+
+fetchSingleParticipantByInitials <- function(initials) {
+  admin <- c.get("admin", T)
+  if (!is.list(admin)) {
+    return(NULL)
+  }
+  permissionSql <- getAdminPermissionSql(admin, "p")
+  params <- list(
+    initials = initials,
+    admin_id = admin$id,
+    admin_researchGroup = admin$researchGroup
+  )
+  query <- paste0(
+    "SELECT * FROM EASI_participants p ",
+    "WHERE initials='{{initials}}'",
+    permissionSql
+  )
+  participant <- concerto.table.query(
+    query,
+    params
+  )
+  if (nrow(participant) == 1) {
+    as.list(participant)
+  } else if (nrow(participant) > 1) {
+    concerto.log("duplicate child rows")
+    as.list(participant[1, ])
   } else {
     NA
   }
@@ -1229,11 +1257,20 @@ deleteParticipantsTransactions <- function(selection) {
   return(NULL)
 }
 
-
-# TODO: need to update the session table with updated age
+bulkRecalculateScores <- function(query, filters) {
+  admin <- c.get("admin", T)
+  if (!is.list(admin)) {
+    return(NULL)
+  }
+  participants <- fetchParticipantsInternal(query, filters)
+  for (i in seq_len(nrow(participants))) {
+    participant <- participants[i, ]
+    result <- recalculateScores(participant)
+  }
+}
 
 recalculateScores <- function(participant) {
-  tests <- fetchAllTests()
+  tests <- concerto$globals$easi$lib$getTests()
   compositesToRecalculate <- list()
 
   tryCatch(
@@ -1317,7 +1354,9 @@ recalculateScores <- function(participant) {
             ),
             params
           )
-
+          items$test <- test$code
+          items$itemWeighting <- 1
+          responses$test <- test$code
           scores <- concerto$globals$easi$lib$calcScores(responses, items, settings)
           if (is.null(scores)) {
             concerto.log("No scores returned from scoring module")
@@ -1450,10 +1489,6 @@ createParticipant <- function(participant) {
   if (!is.list(admin)) {
     return(NULL)
   }
-
-  # concerto.log(
-  #  jsonlite::toJSON(participant, pretty = TRUE, auto_unbox = TRUE)
-  # )
 
   customId <- generateRandomId()
   demographicsToken <- generateRandomId()
@@ -1754,7 +1789,6 @@ fetchSessions <- function(query) {
     status = "status"
   )
 
-
   orderSql <- getOrderSql(query$order, columns)
   limitSql <- getLimitSql(query)
   adminSql <- getAdminPermissionSql(admin, "p")
@@ -1898,6 +1932,400 @@ fetchSessions <- function(query) {
     totalCount = totalCount
   )
 }
+
+processSessionRows <- function(rows) {
+  admin <- c.get("admin", T)
+  if (!is.list(admin)) {
+    return(NULL)
+  }
+  concerto.log("going to getData")
+  data <- getDataForProcessSessionRows(rows, admin$id)
+  items <- data$items
+  row <- rows[[1]]
+
+  testCode <- toupper(trimws(row[["Test Code"]]))
+  itemCodes <- vapply(
+    rows,
+    function(row) as.character(row[["Test Item Code"]]),
+    character(1)
+  )
+
+testCodeLower <- trimws(row[["Test Code"]])
+
+testCodeLower <- tolower(trimws(row[["Test Code"]]))
+
+hyperTestItemCode <- paste0(testCodeLower, "_hyper")
+hypoTestItemCode <- paste0(testCodeLower, "_hypo")
+hyperTestItemId <- getItemId(items, hyperTestItemCode)
+hypoTestItemId <- getItemId(items, hypoTestItemCode)
+
+  isHyper <- grepl("_hyper_", itemCodes, ignore.case = TRUE)
+  isHypo <- grepl("_hypo_", itemCodes, ignore.case = TRUE)
+
+  hyperRows <- rows[isHyper]
+  hypoRows <- rows[isHypo]
+
+  regularRowIndices <- which(!(isHyper | isHypo))
+  responses <- vector("list", length(regularRowIndices))
+
+  for (i in seq_along(regularRowIndices)) {
+    row <- rows[[regularRowIndices[i]]]
+    itemCode <- row[["Test Item Code"]]
+    value <- ""
+    if (testCode == "SR") {
+        value <- getSRReactivityValue(row[["Value"]])
+    } else {
+        value <- row[["Value"]]
+    }
+
+    skipped <- as.integer(
+      tolower(trimws(row[["Skipped"]])) %in% "yes"
+    )
+    skipReason <- ""
+    if (skipped == 1) {
+      skipReason <- getSkipReason(row[["SkipReason"]])
+    }
+
+    status <- row[["Status"]]
+
+    item <- items[items$itemId == itemCode, , drop = FALSE]
+
+    if (nrow(item) != 1) {
+      stop(paste("Unable to uniquely identify item:", itemCode))
+    }
+
+    item <- as.list(item)
+    response <- list(
+      item_id = item$id,
+      skipped = skipped,
+      status = status
+    )
+    # Do stuff to create response
+    if (skipped == 0) {
+      response$value <- value
+    } else {
+      response$skipReason <- skipReason
+    }
+
+    responses[[i]] <- response
+  } # bottom of the for loop
+
+  hypoResponse <- makeHypoItem(hypoRows, hypoTestItemId)
+  if (length(hypoResponse) > 0) {
+    responses[[length(responses) + 1]] <- hypoResponse
+  }
+
+  hyperResponse <- makeHyperItem(hyperRows, hyperTestItemId)
+  if (length(hyperResponse) > 0) {
+    responses[[length(responses) + 1]] <- hyperResponse
+  }
+
+  # now send everything to response processing
+  childsAgeInYears <- concerto$globals$easi$lib$getAgeYears(data$participant$dateOfBirth, data$session$dateAssessment)
+  ageFilteredItems <- concerto$globals$easi$lib$getAgeFilteredItems(childsAgeInYears, items)
+  ageExcludedItemIds <- ageFilteredItems$ageExcludedItemIds
+  selectedItems <- ageFilteredItems$selectedItems
+  concerto.log(
+    jsonlite::toJSON(responses, pretty = TRUE, auto_unbox = TRUE)
+  )
+
+  responseList <- concerto$globals$easi$responsesLib$createResponseList(responses, selectedItems, ageExcludedItemIds)
+
+  # now create the sql
+  responseTable <- paste0(testCode, "_responses")
+  insertSql <- concerto$globals$easi$responsesLib$createSql(responseList, data$session$id, 1, responseTable, 1)
+  concerto.log("here it the sql:")
+  concerto.log(insertSql)
+  # delete the old responses
+  concerto.table.query("DELETE FROM {{responseTable}} WHERE session_id='{{session_id}}'", list(
+   responseTable = responseTable,
+   session_id = data$session$id
+  ))
+
+  # call the query to insert the new responses
+  concerto.table.query(insertSql)
+}
+
+getItemId <- function(items, itemCode) {
+  ids <- items$id[items$itemId == itemCode]
+
+  if (length(ids) == 0) {
+    return(NULL)
+  }
+
+  return(ids[[1]])
+}
+
+makeHypoItem <- function(hypoRows, hypoTestItemId) {
+  if (length(hypoRows) == 0) {
+    return(list())
+  }
+  hypoResponse <- hypoRows[[1]]
+
+  value <- list(
+    possible = as.character(hypoResponse[["Value"]])
+  )
+  skipped <- as.integer(
+    tolower(trimws(hypoResponse[["Skipped"]])) %in% "yes"
+  )
+  # TODO All hypo/hyper items are required so really skipped should always be 0 and skipReason null
+  response <- list(
+    item_id = hypoTestItemId,
+    skipped = skipped,
+    status = hypoResponse[["Status"]],
+    value = value
+  )
+}
+
+makeHyperItem <- function(hyperRows, hyperTestItemId) {
+  if (length(hyperRows) == 0) {
+    return(list())
+  }
+  itemCodes <- vapply(
+    hyperRows,
+    function(x) x[["Test Item Code"]],
+    character(1)
+  )
+
+  mildRow <- hyperRows[[which(grepl("mild", itemCodes))[1]]]
+  strongRow <- hyperRows[[which(grepl("strong", itemCodes))[1]]]
+
+  value <- list(
+    mild = as.character(mildRow[["Value"]]),
+    strong = as.character(strongRow[["Value"]])
+  )
+
+  skipped <- as.integer(
+    tolower(trimws(mildRow[["Skipped"]])) %in% "yes"
+  )
+  # TODO All hypo/hyper items are required so really skipped should always be 0 and skipReason null
+  response <- list(
+    item_id = hyperTestItemId,
+    skipped = skipped,
+    status = mildRow[["Status"]],
+    value = value
+  )
+}
+
+getSRReactivityValue <- function(value) {
+  normalized <- tolower(trimws(as.character(value)))
+
+  switch(
+    normalized,
+  "none"   = list(strong = "0", mild = "0"),
+  "mild"   = list(strong = "0", mild = "1"),
+  "strong" = list(strong = "1", mild = "0"),
+    stop(paste("Invalid SR reactivity value:", value))
+  )
+}
+
+getSkipReason <- function(reasonString) {
+  reasons <- list(
+    "discontinued: exceeded ability" = list(
+      label = "remaining_exceeded",
+      value = "exceeded"
+    ),
+    "discontinued: hyperreactivity" = list(
+      label = "hyperreactivity",
+      value = "hyperreactivity"
+    ),
+    "discontinued: other reason" = list(
+      label = "other_reason",
+      value = "other"
+    ),
+    "other reason" = list(
+      label = "other_reason",
+      value = "other"
+    ),
+    "too difficult" = list(
+      label = "item_exceeded",
+      value = "exceeded"
+    ),
+    "exceeded ability" = list(
+      label = "remaining_exceeded",
+      value = "exceeded"
+    ),
+    "hyperreactivity" = list(
+      label = "hyperreactivity",
+      value = "hyperreactivity"
+    )
+  )
+
+  key <- tolower(trimws(reasonString))
+  reason <- reasons[[key]]
+
+  if (is.null(reason)) {
+    stop(paste("Unknown discontinue or skip reason:", reasonString))
+  }
+
+  return(reason)
+}
+
+getDataForProcessSessionRows <- function(rows, adminId) {
+  tryCatch(
+    {
+      # use the first row to get data for the session
+      row <- rows[[1]]
+      childId <- row[["Child Id"]]
+      initials <- paste0(
+        substr(childId, 1, 3),
+        substr(childId, nchar(childId), nchar(childId))
+      )
+      sessionId <- row[["Session Id"]]
+      dateOfBirth <- row[["Date of Birth"]]
+      testCode <- toupper(trimws(row[["Test Code"]]))
+      discontinued <- row[["Discontinued"]]
+      discontinueReason <- row[["Discontinue Reason"]]
+      dateAssessment <- row[["Test Date"]]
+
+      concerto.table.query("START TRANSACTION")
+      # Get the participant
+      participant <- fetchSingleParticipantByInitials(initials)
+      if (is.na(participant)) {
+        params <- list(
+          initials = initials,
+          dateOfBirth = dateOfBirth,
+          countryOfResidence = "United States of America (the)",
+          gender = "Female",
+          languageCode = "en",
+          email = "foo@msn.com",
+          admin_id = adminId,
+          customId = childId
+        )
+
+        concerto.table.query(
+          "
+            INSERT INTO EASI_participants SET
+              customId = '{{customId}}',
+              admin_id = '{{admin_id}}',
+              initials = '{{initials}}',
+              dateOfBirth = '{{dateOfBirth}}',
+              countryOfResidence = '{{countryOfResidence}}',
+              gender = '{{gender}}',
+              valid = 1,
+              languageCode = '{{languageCode}}',
+              email = '{{email}}',
+              diagnosesSelected = '[]',
+              researchProjectSelected = '[]'
+            ",
+          params
+        )
+        participant <- fetchSingleParticipantByInitials(initials)
+      }
+
+      # get the session
+      query <- list(
+        participantId = participant$id,
+        testCode = testCode
+      )
+      sessions <- fetchTestSessions(query)
+      session <- sessions[which(sessions$externalSessionId == sessionId), , drop = FALSE]
+      session <- if (nrow(session) > 0) {
+        as.list(session[1, ])
+      } else {
+        NULL
+      }
+
+      if (is.null(session)) {
+        testIteration <- max(
+          c(-1L, sessions$testIteration),
+          na.rm = TRUE
+        ) + 1L
+
+        itemsCompleted <- length(rows) - sum(vapply(
+          rows,
+          function(row) {
+            isTRUE(row[["Skipped"]] == "1") &&
+              !isTRUE(
+                tolower(trimws(row[["SkipReason"]])) == "too difficult"
+              )
+          },
+          logical(1)
+        ))
+
+        participantMonths <- concerto$globals$easi$lib$getParticipantMonths(dateOfBirth, dateAssessment)
+
+        discontinueReason <- ""
+        if (isTRUE(discontinued == 1)) {
+          discontinueReason <- getSkipReason(discontinueReason)
+        }
+
+        params <- list(
+          sessionTable = paste0(testCode, "_sessions"),
+          admin_id = adminId,
+          participant_id = participant$id,
+          participantMonths = participantMonths,
+          dateAssessment = dateAssessment,
+          status = 2,
+          token = paste0(
+            sample(c(letters, LETTERS, 0:9), replace = TRUE),
+            collapse = ""
+          ),
+          testIteration = testIteration,
+          discontinued = as.integer(discontinued),
+          discontinueReason = discontinueReason,
+          externalSessionId = sessionId,
+          itemsCompleted = itemsCompleted
+        )
+        concerto.table.query(
+          "
+            INSERT INTO {{sessionTable}} SET
+              participant_id = '{{participant_id}}',
+              admin_id = '{{admin_id}}',
+              timeCreated = NOW(),
+              timeStarted = NOW(),
+              timeFinished = NOW(),
+              dateAssessment = '{{dateAssessment}}',
+              participantMonths = '{{participantMonths}}',
+              statusDescription = 'Submitted',
+              status = '{{status}}',
+              token = '{{token}}',
+              testIteration = '{{testIteration}}',
+              discontinued = '{{discontinued}}',
+              discontinueReason = NULLIF('{{discontinueReason}}', ''),
+              externalSessionId = '{{externalSessionId}}',
+              itemsCompleted = '{{itemsCompleted}}'
+            ",
+          params
+        )
+        session <- concerto.table.query(
+          "
+            SELECT *
+            FROM {{sessionTable}}
+            WHERE externalSessionId = '{{externalSessionId}}'
+              AND participant_id = '{{participant_id}}'
+            ",
+          params
+        )
+        session <- as.list(session[1, , drop = FALSE])
+      }
+      # now get the test items
+      itemTable <- paste0(testCode, "_items")
+      items <- concerto.table.query(
+        paste0("
+          SELECT
+          * from {{itemTable}}
+          WHERE enabled=1"),
+        list(
+          itemTable = itemTable
+        )
+      )
+      
+      concerto.table.query("COMMIT")      
+      list(
+        participant = participant,
+        session = session,
+        items = items
+      )
+    },
+    error = function(e) {
+      concerto.table.query("ROLLBACK")
+      concerto.log(conditionMessage(e), "my life is ruined")
+      stop(e)
+    }
+  )
+}
+
 
 addSession <- function(session) {
   admin <- c.get("admin", T)
@@ -3446,6 +3874,9 @@ list(
   },
   fetchSessions = function(response) {
     fetchSessions(response)
+  },
+  processSessionRows = function(response) {
+    result <- processSessionRows(response$rows)
   },
   addSession = function(response) {
     result <- addSession(response$session)

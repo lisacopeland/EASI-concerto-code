@@ -31,7 +31,7 @@ getCompositeGroups <- function(compositeGroup) {
 }
 
 items$test <- test$code
-items$itemWeighting <- 1
+# items$itemWeighting <- 1
 responses$test <- test$code
 
 settings$testIteration <- session$testIteration

@@ -3,7 +3,10 @@ function DialogDiscontinueTestController($scope, $mdDialog, testDiscontinueReaso
   $scope.testDiscontinueReason = null;
 
   $scope.discontinue = function () {
-    $mdDialog.hide($scope.testDiscontinueReason);
+    $mdDialog.hide({
+      label: $scope.testDiscontinueReason.label,
+      value: $scope.testDiscontinueReason.value
+    });
   };
   
   $scope.cancel = function () {

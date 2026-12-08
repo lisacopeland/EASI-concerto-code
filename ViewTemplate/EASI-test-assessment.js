@@ -395,8 +395,8 @@ testRunner.controllerProvider.register('assessment', function ($scope, transFilt
           stimulousStemTrans: curr.stem_trans,
           stimulusCanSkip: curr.skippable === 1,
           canDiscontinue: $scope.test.canDiscontinue,
-          stimulusSkipped: undefined,
-          stimulusSkipReason: null,
+          stimulusSkipped: curr.skipped,
+          stimulusSkipReason: (curr.skipReason !== undefined) ? JSON.parse(curr.skipReason) : undefined,
           discontinueMessage: null,
           items: [],
         };
@@ -411,7 +411,9 @@ testRunner.controllerProvider.register('assessment', function ($scope, transFilt
         }
       }
       // if curr has in extraSettings - "zeroDisablesRemaining"
-      
+      if (curr.skipReason && curr.skipReason !== null) {
+        curr.skipReason = JSON.parse(curr.skipReason)
+      }
       matchingStimulus.items.push(curr);
       try {
         const extraSettings = JSON.parse(curr.extraSettings);

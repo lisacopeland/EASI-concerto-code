@@ -1,5 +1,6 @@
 transColumnCache <- list()
 translationCache <- list()
+testsCache <- NULL
 translationDictionaryCache <- NULL
 
 getTableColumns <- function(table) {
@@ -20,6 +21,21 @@ getTranslationDictionary <- function() {
     )
   }
   translationDictionaryCache
+}
+
+getTests <- function() {
+  concerto.log(
+  jsonlite::toJSON(testsCache, pretty = TRUE, auto_unbox = TRUE)
+)
+  if (is.null(testsCache)) {
+    testsCache <<- concerto.table.query(
+      "
+    SELECT
+    *
+    FROM EASI_tests ORDER BY orderIndex ASC",
+    )
+  }
+  testsCache
 }
 
 isValid <- function(value) {
@@ -104,9 +120,16 @@ calcScores <- function(responses, items, settings) {
     stop("calcScores: no responses found")
   }
 
+items$test <- test$code
+
+responses$test <- test$code
   if (is.null(items) || nrow(items) == 0) {
     stop("calcScores: no test items found")
   }
+  if (is.null(items$itemWeighting)) {
+    items$itemWeighting <- rep(1, nrow(items))
+  }
+
   scoringModuleName <- paste0("EASI-scoring-", settings$scoringalgo)
   scoringResult <- concerto.test.run(scoringModuleName, list(
     items = items,
@@ -146,6 +169,7 @@ lib <- list(
   isValid = isValid,
   getAgeFilteredItems = getAgeFilteredItems,
   updateScoreTable = updateScoreTable,
+  getTests = getTests,
   getPropName = function(trait, name, includeTraitInScoreName = FALSE) {
     if (isValid(trait) && includeTraitInScoreName) {
       paste0(trait, " - ", name)
