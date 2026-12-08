@@ -19,8 +19,8 @@ testRunner.service('sessions', function (api, $rootScope, $mdDialog, $location, 
     return api.action('fetchSessionResponses', query, false);
   };
 
-  this.processRows = function (rows) {
-    return api.action('processSessionRows', { rows: rows }, false);
+  this.processSessions = function (session) {
+    return api.action('processSessionRows', { session: session }, false);
   };
 
   this.delete = function (sessions) {

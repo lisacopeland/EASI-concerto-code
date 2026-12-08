@@ -67,7 +67,7 @@ testRunner.component('participantImport', {
 
           console.log('Total rows:', rows.length);
           console.log('First row:', rows[0]);
-          let i = 0;
+          /*           let i = 0;
 
           while (i < rows.length) {
             const sessionId = rows[i]['Session Id'];
@@ -78,7 +78,19 @@ testRunner.component('participantImport', {
               i++;
             }
             $scope.processRows(sessionRows);
-          }
+          } */
+          const sessions = new Map();
+
+          rows.forEach((row) => {
+            const sessionId = row['Session Id'];
+
+            if (!sessions.has(sessionId)) {
+              sessions.set(sessionId, []);
+            }
+
+            sessions.get(sessionId).push(row);
+          });
+          $scope.processRows(sessions);
         };
         reader.onprogress = function (evt) {
           if (evt.lengthComputable) {
@@ -93,11 +105,21 @@ testRunner.component('participantImport', {
       }
     };
 
-    $scope.processRows = function (sessionRows) {
-      console.log('Session:', sessionRows[0].sessionId);
-      console.log('Number of items:', sessionRows.length);
-      console.log('sessionRows: ', sessionRows);
-      sessions.processRows(sessionRows);
+    $scope.processRows = function (sessions) {
+      let completed = 0;
+
+      for (const [sessionId, sessionRows] of sessions) {
+        sessions.processSession({
+          batchId: batchId,
+          externalSessionId: sessionId,
+          testCode: sessionRows[0]['Test Code'],
+          rows: sessionRows,
+        });
+
+        completed++;
+
+        console.log(`${completed} of ${sessions.size} uploaded`);
+      }
     };
   },
 });

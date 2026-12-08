@@ -1933,11 +1933,34 @@ fetchSessions <- function(query) {
   )
 }
 
-processSessionRows <- function(rows) {
+processSessionRows <- function(session) {
   admin <- c.get("admin", T)
   if (!is.list(admin)) {
     return(NULL)
   }
+
+  params <- list(
+    admin_id = admin$id,
+    batchId = session$batchId,
+    externalSessionId = session$externalId,
+    testCode = session$testCode,
+    payload = session$rows
+  )
+
+  concerto.table.query(
+    "
+    INSERT INTO EASI_import_queue
+    SET
+      admin_id = '{{admin_id}}',
+      batchId = '{{batchId}}',
+      externalSessionId = '{{externalSessionId}}',
+      testCode = '{{testCode}}',
+      payload = '{{payload}}'
+      ",
+    params
+  )
+
+
   concerto.log("going to getData")
   data <- getDataForProcessSessionRows(rows, admin$id)
   items <- data$items
@@ -1950,14 +1973,14 @@ processSessionRows <- function(rows) {
     character(1)
   )
 
-testCodeLower <- trimws(row[["Test Code"]])
+  testCodeLower <- trimws(row[["Test Code"]])
 
-testCodeLower <- tolower(trimws(row[["Test Code"]]))
+  testCodeLower <- tolower(trimws(row[["Test Code"]]))
 
-hyperTestItemCode <- paste0(testCodeLower, "_hyper")
-hypoTestItemCode <- paste0(testCodeLower, "_hypo")
-hyperTestItemId <- getItemId(items, hyperTestItemCode)
-hypoTestItemId <- getItemId(items, hypoTestItemCode)
+  hyperTestItemCode <- paste0(testCodeLower, "_hyper")
+  hypoTestItemCode <- paste0(testCodeLower, "_hypo")
+  hyperTestItemId <- getItemId(items, hyperTestItemCode)
+  hypoTestItemId <- getItemId(items, hypoTestItemCode)
 
   isHyper <- grepl("_hyper_", itemCodes, ignore.case = TRUE)
   isHypo <- grepl("_hypo_", itemCodes, ignore.case = TRUE)
@@ -1973,9 +1996,9 @@ hypoTestItemId <- getItemId(items, hypoTestItemCode)
     itemCode <- row[["Test Item Code"]]
     value <- ""
     if (testCode == "SR") {
-        value <- getSRReactivityValue(row[["Value"]])
+      value <- getSRReactivityValue(row[["Value"]])
     } else {
-        value <- row[["Value"]]
+      value <- row[["Value"]]
     }
 
     skipped <- as.integer(
@@ -2038,8 +2061,8 @@ hypoTestItemId <- getItemId(items, hypoTestItemCode)
   concerto.log(insertSql)
   # delete the old responses
   concerto.table.query("DELETE FROM {{responseTable}} WHERE session_id='{{session_id}}'", list(
-   responseTable = responseTable,
-   session_id = data$session$id
+    responseTable = responseTable,
+    session_id = data$session$id
   ))
 
   # call the query to insert the new responses
@@ -2110,11 +2133,10 @@ makeHyperItem <- function(hyperRows, hyperTestItemId) {
 getSRReactivityValue <- function(value) {
   normalized <- tolower(trimws(as.character(value)))
 
-  switch(
-    normalized,
-  "none"   = list(strong = "0", mild = "0"),
-  "mild"   = list(strong = "0", mild = "1"),
-  "strong" = list(strong = "1", mild = "0"),
+  switch(normalized,
+    "none" = list(strong = "0", mild = "0"),
+    "mild" = list(strong = "0", mild = "1"),
+    "strong" = list(strong = "1", mild = "0"),
     stop(paste("Invalid SR reactivity value:", value))
   )
 }
@@ -2310,8 +2332,8 @@ getDataForProcessSessionRows <- function(rows, adminId) {
           itemTable = itemTable
         )
       )
-      
-      concerto.table.query("COMMIT")      
+
+      concerto.table.query("COMMIT")
       list(
         participant = participant,
         session = session,
@@ -3876,7 +3898,7 @@ list(
     fetchSessions(response)
   },
   processSessionRows = function(response) {
-    result <- processSessionRows(response$rows)
+    result <- processSessionRows(response$session)
   },
   addSession = function(response) {
     result <- addSession(response$session)
