@@ -5,6 +5,8 @@ hello <- function() {
 getItemResponse <- function(item, itemResponses) {
   if (length(itemResponses) > 0) {
     for (i in seq_along(itemResponses)) {
+      responseItemId <- itemResponses[[i]]$item_id
+      itemId <- item$id
       if (itemResponses[[i]]$item_id == item$id) {
         return(itemResponses[[i]])
       }
@@ -197,14 +199,15 @@ getItemScoringResult <- function(item, itemResponse) {
 }
 
 createResponseList <- function(itemResponses, items, ageExcludedItemIds = NULL) {
-  responseList <- vector("list", nrow(items))
+responseList <- vector(
+    "list",
+    nrow(items))
+
   for (i in seq_len(nrow(items))) {
     item <- items[i, ]
-
     if (item$id %in% ageExcludedItemIds) {
+    concerto.log(item$id, "this one is excluded")
       responseList[[i]] <- data.frame(
-        # item is age excluded
-        item = item,
         item_id = item$id,
         trait = item$trait,
         value = 0,
@@ -216,7 +219,6 @@ createResponseList <- function(itemResponses, items, ageExcludedItemIds = NULL) 
       )
     } else {
       itemResponse <- getItemResponse(item, itemResponses)
-
       if (!is.null(itemResponse)) {
         if (item$type != "reactivity") {
           scoringResult <- getItemScoringResult(item, itemResponse)
@@ -268,6 +270,10 @@ createResponseList <- function(itemResponses, items, ageExcludedItemIds = NULL) 
 }
 
 createSql <- function(responseList, sessionId, timeTaken, responseTable, submitted) {
+concerto.log("hi from createSql, responses: ")
+concerto.log(
+  jsonlite::toJSON(responseList, pretty = TRUE, auto_unbox = TRUE)
+)
   insertSql <- concerto.table.insertParams(
     paste0(
       "INSERT INTO {{responseTable}} ",

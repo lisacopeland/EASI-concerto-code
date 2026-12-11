@@ -23,7 +23,7 @@ testRunner.directive('ngFile', function () {
 testRunner.component('participantImport', {
   templateUrl: '/ViewTemplate/EASI-panel-component-participant-import/html',
   bindings: {},
-  controller: function controller($scope, $location, participants, sessions, notif, transFilter) {
+  controller: function controller($scope, $location, sessions, notif, transFilter) {
     $scope.messages = [];
     $scope.fileHeight = 1;
     $scope.vals = {};
@@ -67,30 +67,18 @@ testRunner.component('participantImport', {
 
           console.log('Total rows:', rows.length);
           console.log('First row:', rows[0]);
-          /*           let i = 0;
-
-          while (i < rows.length) {
-            const sessionId = rows[i]['Session Id'];
-            const sessionRows = [];
-
-            while (i < rows.length && rows[i]['Session Id'] === sessionId) {
-              sessionRows.push(rows[i]);
-              i++;
-            }
-            $scope.processRows(sessionRows);
-          } */
-          const sessions = new Map();
+          const jobs = new Map();
 
           rows.forEach((row) => {
             const sessionId = row['Session Id'];
 
-            if (!sessions.has(sessionId)) {
-              sessions.set(sessionId, []);
+            if (!jobs.has(sessionId)) {
+              jobs.set(sessionId, []);
             }
 
-            sessions.get(sessionId).push(row);
+            jobs.get(sessionId).push(row);
           });
-          $scope.processRows(sessions);
+          $scope.processRows(jobs);
         };
         reader.onprogress = function (evt) {
           if (evt.lengthComputable) {
@@ -105,11 +93,15 @@ testRunner.component('participantImport', {
       }
     };
 
-    $scope.processRows = function (sessions) {
+    $scope.processRows = async function (jobs) {
+      console.log('Total sessions to upload:', jobs.size);
       let completed = 0;
-
-      for (const [sessionId, sessionRows] of sessions) {
-        sessions.processSession({
+      const batchId = crypto.randomUUID();
+      for (const [sessionId, sessionRows] of jobs) {
+      try {
+      
+        console.log('sessionId : ', sessionId);
+        await sessions.processSessions({
           batchId: batchId,
           externalSessionId: sessionId,
           testCode: sessionRows[0]['Test Code'],
@@ -117,8 +109,16 @@ testRunner.component('participantImport', {
         });
 
         completed++;
+        }
+       catch (error) {
+      failed++;
 
-        console.log(`${completed} of ${sessions.size} uploaded`);
+      failedSessions.push(sessionId);
+
+      console.error(`Failed to upload session ${sessionId}`, error);
+    }        
+await new Promise(resolve => setTimeout(resolve, 2000));
+        console.log(`${completed} of ${jobs.size} uploaded`);
       }
     };
   },

@@ -113,7 +113,7 @@ if (page > maxPages) {
     } else {
       ageFilteredItems <- concerto$globals$easi$lib$getAgeFilteredItems(settings$childsAge, items)
       settings$ageExcludedItemIds <- ageFilteredItems$ageExcludedItemIds
-      selectedItems <- ageFilteredItems$selectedItems
+      selectedItems <- items
     }
 
     # safe items

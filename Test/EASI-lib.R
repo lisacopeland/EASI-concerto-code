@@ -24,15 +24,12 @@ getTranslationDictionary <- function() {
 }
 
 getTests <- function() {
-  concerto.log(
-  jsonlite::toJSON(testsCache, pretty = TRUE, auto_unbox = TRUE)
-)
   if (is.null(testsCache)) {
     testsCache <<- concerto.table.query(
       "
     SELECT
     *
-    FROM EASI_tests ORDER BY orderIndex ASC",
+    FROM EASI_tests ORDER BY orderIndex ASC"
     )
   }
   testsCache
@@ -54,12 +51,19 @@ getParticipantMonths <- function(dateOfBirth, assessmentDate) {
 }
 
 getAgeYears <- function(dateOfBirth, assessmentDate) {
+  concerto.log(dateOfBirth, "date of birth at top of getAgeYears")
+  concerto.log(assessmentDate, "date of assessment at top of getAgeYears")  
   dateOfBirth <- as.Date(dateOfBirth)
   assessmentDate <- as.Date(assessmentDate)
-  round(
+  concerto.log(dateOfBirth, "date of birth after trans")
+  concerto.log(assessmentDate, "date of assessment after trans")  
+  
+  age <- round(
     as.numeric(assessmentDate - dateOfBirth) / 365.25,
     3
   )
+  concerto.log(age, "age")
+  age
 }
 
 getSettings <- function(test, participantId, participantMonths, ageInYears) {
